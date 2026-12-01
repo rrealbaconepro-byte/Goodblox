@@ -1,7 +1,8 @@
+
 /**
- * Lightweight static server for the GoodBlox archive page.
- * Put this file beside your HTML file (named index.html).
- * Render will provide PORT automatically.
+ * GoodBlox Multi-Domain Server
+ * Main website: goodblox.xyz.ci
+ * API: api.goodblox.xyz.ci
  */
 
 const express = require("express");
@@ -13,11 +14,8 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
 
-// Compress text responses to reduce transfer size.
 app.use(compression());
 
-// Basic security headers. CSP is intentionally not forced here because the
-// archived page may load legacy styles, images, and scripts from other hosts.
 app.use(
   helmet({
     contentSecurityPolicy: false,
@@ -25,14 +23,51 @@ app.use(
   })
 );
 
-// Simple health check for Render and uptime monitors.
-app.get("/health", (_req, res) => {
-  res.status(200).json({ status: "ok" });
+app.use(express.json({ limit: "1mb" }));
+
+// Detect requested hostname
+app.use((req, res, next) => {
+  req.hostname = req.hostname.toLowerCase();
+  next();
 });
 
-// Serve the page and its local assets.
-// HTML is revalidated so updates appear quickly; other assets can be cached.
-app.use(
+// Health check
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+    domain: req.hostname
+  });
+});
+
+// API subdomain
+app.use((req, res, next) => {
+  if (req.hostname === "api.goodblox.xyz.ci") {
+    if (req.path === "/") {
+      return res.json({
+        name: "GoodBlox API",
+        status: "online",
+        version: "1.0.0"
+      });
+    }
+
+    // Add your actual API endpoints above this fallback.
+    return res.status(404).json({
+      error: "API endpoint not found"
+    });
+  }
+
+  next();
+});
+
+// Main website
+app.use((req, res, next) => {
+  if (
+    req.hostname !== "goodblox.xyz.ci" &&
+    req.hostname !== "www.goodblox.xyz.ci"
+  ) {
+    return res.status(404).send("Unknown domain");
+  }
+
   express.static(ROOT, {
     index: "index.html",
     etag: true,
@@ -44,15 +79,15 @@ app.use(
       } else {
         res.setHeader("Cache-Control", "public, max-age=3600");
       }
-    },
-  })
-);
+    }
+  })(req, res, next);
+});
 
-// Friendly 404 for missing files.
-app.use((_req, res) => {
+// 404 handler
+app.use((req, res) => {
   res.status(404).type("text").send("404 - Page not found");
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server listening on port ${PORT}`);
+  console.log(`GoodBlox server listening on port ${PORT}`);
 });
