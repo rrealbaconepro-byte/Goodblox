@@ -1,26 +1,33 @@
 /**
- * GoodBlox maintenance / unavailable page.
+ * GoodBlox origin server for the Cloudflare Worker in worker.js.
  *
- * Every request that reaches this Express service receives the same 503 HTML
- * page, regardless of hostname, URL path, or HTTP method.
+ * Normal requests: serves the real GoodBlox website and assets.
+ * Missing files/routes: returns HTTP 404 so the Worker can replace that
+ * response with the branded 503 fallback on goodblox.xyz.ci.
  *
- * Note: this cannot run if Render itself is stopped, unreachable, or has no
- * healthy instances. In that case the fallback must be hosted separately
- * (for example, on a static hosting provider or an edge/CDN error page).
+ * IMPORTANT: The Worker must be deployed separately and proxy
+ * goodblox.xyz.ci/* to https://goodblox.onrender.com.
  */
 
 const express = require("express");
 const compression = require("compression");
 const helmet = require("helmet");
+const fs = require("fs");
+const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 10000;
 
-const unavailablePage = `<!doctype html>
+const publicDirectory = path.join(__dirname, "public");
+const siteDirectory = fs.existsSync(publicDirectory) && fs.statSync(publicDirectory).isDirectory()
+  ? publicDirectory
+  : __dirname;
+
+const notFoundPage = `<!doctype html>
 <html>
   <body>
-    <h1>503 Service Unavailable</h1>
-    No server is available to handle this request.
+    <h1>404 Not Found</h1>
+    The requested page could not be found.
   </body>
 </html>`;
 
@@ -31,15 +38,44 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false,
 }));
 
-// Catch every request so all visitors and all routes receive the exact page.
+// Never expose common private files from the project directory.
+app.use((req, res, next) => {
+  let requestedPath;
+  try {
+    requestedPath = decodeURIComponent(req.path);
+  } catch {
+    return res.status(400).send("Bad Request");
+  }
+
+  const blocked = /(^|\/)(?:\.env(?:\.|$)|\.git|node_modules)(?:\/|$)/i.test(requestedPath)
+    || /^\/(?:server\.js|worker\.js|package(?:-lock)?\.json|render\.yaml)$/i.test(requestedPath);
+
+  if (blocked) return res.status(404).type("html").send(notFoundPage);
+  next();
+});
+
+// Serve the website and its assets. Put site files in ./public when possible.
+app.use(express.static(siteDirectory, {
+  index: ["index.html"],
+  extensions: ["html"],
+  dotfiles: "deny",
+  fallthrough: true,
+  redirect: true,
+  setHeaders(res) {
+    res.setHeader("Cache-Control", "public, max-age=300");
+  },
+}));
+
+// The Worker converts this non-success response into the exact 503 fallback.
 app.use((_req, res) => {
-  res.status(503);
-  res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  res.setHeader("Retry-After", "60");
-  res.send(unavailablePage);
+  res
+    .status(404)
+    .set("Cache-Control", "no-store")
+    .type("html")
+    .send(notFoundPage);
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`GoodBlox 503 page server listening on port ${PORT}`);
+  console.log(`GoodBlox origin server listening on port ${PORT}`);
+  console.log(`Serving website files from: ${siteDirectory}`);
 });
