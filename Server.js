@@ -165,6 +165,104 @@ app.use((req, res, next) => {
   next();
 });
 
+// Username + password login. Firebase Authentication verifies the password.
+// Passwords are never stored in Firestore or written to server logs.
+const FIREBASE_WEB_API_KEY = process.env.FIREBASE_WEB_API_KEY || "AIzaSyASPTQnqzLceSVjwJcJnQ6b7xglcTMf9v4";
+const loginAttemptsByIp = new Map();
+const loginAttemptsByName = new Map();
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+
+function recordLoginAttempt(map, key, maximum) {
+  const now = Date.now();
+  const recent = (map.get(key) || []).filter(time => now - time < LOGIN_WINDOW_MS);
+  if (recent.length >= maximum) { map.set(key, recent); return false; }
+  recent.push(now);
+  map.set(key, recent);
+  return true;
+}
+
+async function findGoodBloxEmail(username) {
+  const db = admin.firestore();
+  const fields = ["username", "characterName"];
+  const lookups = await Promise.all(fields.map(field =>
+    db.collection("users").where(field, "==", username).limit(2).get()
+      .catch(error => {
+        console.warn("Username lookup skipped for " + field + ":", error.message);
+        return null;
+      })
+  ));
+  const matches = new Map();
+  for (const snapshot of lookups) {
+    if (!snapshot) continue;
+    for (const doc of snapshot.docs) matches.set(doc.id, { id: doc.id, data: doc.data() });
+  }
+  if (matches.size !== 1) return null;
+  const profile = [...matches.values()][0];
+  return { uid: String(profile.data.uid || profile.id), email: String(profile.data.email || "") };
+}
+
+app.post("/api/login", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    if (!firebaseReady || !FIREBASE_WEB_API_KEY) {
+      return res.status(503).json({ error: "Login service is not configured." });
+    }
+    const username = String(req.body.username || "").trim();
+    const password = String(req.body.password || "");
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username);
+    if ((!isEmail && !/^[A-Za-z0-9]{3,20}$/.test(username)) || !password || password.length > 256) {
+      return res.status(401).json({ error: "Invalid username or password." });
+    }
+    const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+    if (!recordLoginAttempt(loginAttemptsByIp, ip, 15) ||
+        !recordLoginAttempt(loginAttemptsByName, username.toLowerCase(), 8)) {
+      return res.status(429).json({ error: "Too many login attempts." });
+    }
+
+    let email = username;
+    let expectedUid = null;
+    if (!isEmail) {
+      const account = await findGoodBloxEmail(username);
+      if (account && account.email) {
+        email = account.email;
+        expectedUid = account.uid;
+      } else {
+        // Compatibility with accounts created using the old username@goodblox.local format.
+        email = username + "@goodblox.local";
+      }
+    }
+
+    const authResponse = await fetch(
+      "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + encodeURIComponent(FIREBASE_WEB_API_KEY),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, returnSecureToken: true })
+      }
+    );
+    const authResult = await authResponse.json().catch(() => ({}));
+    const uid = String(authResult.localId || "");
+    if (!authResponse.ok || !uid || (expectedUid && uid !== expectedUid)) {
+      return res.status(401).json({ error: "Invalid username or password." });
+    }
+
+    // Update login metadata without making the user wait for this nonessential write.
+    admin.firestore().collection("users").doc(uid).set({
+      uid,
+      email: String(authResult.email || email),
+      lastLogin: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).catch(profileError => {
+      console.error("Could not update Firestore login metadata:", profileError.message);
+    });
+
+    const customToken = await admin.auth().createCustomToken(uid);
+    return res.json({ success: true, customToken });
+  } catch (error) {
+    console.error("GoodBlox login endpoint error:", error.message);
+    return res.status(503).json({ error: "Login service is temporarily unavailable." });
+  }
+});
+
 // Email verification endpoint
 const verificationCooldown = new Map();
 
