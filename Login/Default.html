@@ -4644,11 +4644,11 @@ dt {
 				<form class="AspNet-Login" method="post">
 					<div class="AspNet-Login-UserPanel">
 						<label for="UserName" class="TextboxLabel"><em>U</em>ser Name:</label>
-						<input id="UserName" name="UserName" accesskey="u" autocomplete="off" type="text">&nbsp;
+						<input id="UserName" name="UserName" accesskey="u" autocomplete="username" type="text">&nbsp;
 					</div>
 					<div class="AspNet-Login-PasswordPanel">
 						<label for="Password" class="TextboxLabel"><em>P</em>assword:</label>
-						<input id="Password" name="Password" value="" accesskey="p" autocomplete="off" type="password">&nbsp;
+						<input id="Password" name="Password" value="" accesskey="p" autocomplete="current-password" type="password">&nbsp;
 					</div>
 					<div class="AspNet-Login-SubmitPanel">
 						<input value="Log In" name="LoginButton" type="submit">
@@ -4692,63 +4692,89 @@ dt {
 <script data-cfasync="false" src="js/email-decode.min.js"></script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" data-cf-beacon="{" version":"2024.11.0","token":"77b7fe954bb64ace95ba24003937ed93","r":1,"spa":2}"=""></script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6347cb53e928477',t:'MTc5NjE1MzIyNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6347cb53e928477',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><iframe height="1" width="1" style="position: absolute; top: 0px; left: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; visibility: hidden;"></iframe>
 <script type="module">
-	import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-	import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-	import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import {
+        getAuth,
+        signInWithCustomToken,
+        setPersistence,
+        browserLocalPersistence
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
-	const firebaseConfig = {
-		apiKey: "AIzaSyASPTQnqzLceSVjwJcJnQ6b7xglcTMf9v4",
-		authDomain: "goodblox-7f743.firebaseapp.com",
-		projectId: "goodblox-7f743",
-		storageBucket: "goodblox-7f743.firebasestorage.app",
-		messagingSenderId: "169203662686",
-		appId: "1:169203662686:web:652be6d99dcc89cfc299cf",
-		measurementId: "G-3TBS3REELE"
-	};
+    const firebaseConfig = {
+        apiKey: "AIzaSyASPTQnqzLceSVjwJcJnQ6b7xglcTMf9v4",
+        authDomain: "goodblox-7f743.firebaseapp.com",
+        projectId: "goodblox-7f743",
+        storageBucket: "goodblox-7f743.firebasestorage.app",
+        messagingSenderId: "169203662686",
+        appId: "1:169203662686:web:652be6d99dcc89cfc299cf"
+    };
 
-	const app = initializeApp(firebaseConfig);
-	const analytics = getAnalytics(app);
-	const auth = getAuth(app);
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
 
-	// Intercept the login form
-	document.addEventListener("DOMContentLoaded", function() {
-		const form = document.querySelector("form.AspNet-Login");
-		if (form) {
-			form.addEventListener("submit", async function(e) {
-				e.preventDefault();
+    const form = document.querySelector("form.AspNet-Login");
+    const usernameInput = document.getElementById("UserName");
+    const passwordInput = document.getElementById("Password");
+    const submitButton = form?.querySelector('input[type="submit"]');
 
-				const username = document.getElementById("UserName").value.trim();
-				const password = document.getElementById("Password").value;
+    if (usernameInput) usernameInput.autocomplete = "username";
+    if (passwordInput) passwordInput.autocomplete = "current-password";
 
-				if (!username || !password) {
-					alert("Please enter both username and password.");
-					return;
-				}
+    if (form) {
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
 
-				// We use email for Firebase Auth. 
-				// If the user typed a character name, we treat it as the email local-part or require full email.
-				// For simplicity we assume the user enters their email in the User Name field.
-				const email = username.includes("@") ? username : username + "@goodblox.local";
+            const username = usernameInput?.value.trim() || "";
+            const password = passwordInput?.value || "";
 
-				try {
-					const userCredential = await signInWithEmailAndPassword(auth, email, password);
-					// Success - redirect to home / user page
-					window.location.href = "https://goodblox.xyz.ci/User.html";
-				} catch (error) {
-					console.error(error);
-					let msg = "Login failed. ";
-					if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
-						msg += "Incorrect username or password.";
-					} else if (error.code === "auth/too-many-requests") {
-						msg += "Too many attempts. Please try again later.";
-					} else {
-						msg += error.message;
-					}
-					alert(msg);
-				}
-			});
-		}
-	});
+            if (!username || !password) {
+                alert("Please enter your username and password.");
+                return;
+            }
+
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.value = "Logging in...";
+            }
+
+            try {
+                // The server privately resolves usernames to Firebase Auth accounts.
+                // The password is never written to Firestore or stored by GoodBlox.
+                const response = await fetch("/api/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    cache: "no-store",
+                    credentials: "same-origin",
+                    body: JSON.stringify({ username, password })
+                });
+
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.customToken) {
+                    if (response.status === 429) {
+                        throw new Error("Too many login attempts. Please wait a little and try again.");
+                    }
+                    if (response.status === 503) {
+                        throw new Error("Login service is temporarily unavailable. Please try again later.");
+                    }
+                    throw new Error("Incorrect username or password.");
+                }
+
+                await setPersistence(auth, browserLocalPersistence);
+                await signInWithCustomToken(auth, result.customToken);
+
+                // The server has already updated the Firestore profile's lastLogin field.
+                window.location.assign(new URL("home.html", window.location.href).href);
+            } catch (error) {
+                console.error("GoodBlox login error:", error);
+                alert(error.message || "Login failed. Please try again.");
+            } finally {
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.value = "Log In";
+                }
+            }
+        });
+    }
 </script>
 
 </body></html>
