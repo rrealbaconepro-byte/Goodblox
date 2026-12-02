@@ -382,10 +382,17 @@
     }
 
     function resolveUsername(data, fallback = "Player") {
+        // Only character/username from registration — never email
         if (data?.username && String(data.username).trim()) return String(data.username).trim();
-        if (data?.displayName && String(data.displayName).trim()) return String(data.displayName).trim();
-        if (data?.name && String(data.name).trim()) return String(data.name).trim();
-        if (data?.email && String(data.email).includes("@")) return String(data.email).split("@")[0];
+        if (data?.characterName && String(data.characterName).trim()) return String(data.characterName).trim();
+        if (data?.displayName && String(data.displayName).trim()) {
+            const dn = String(data.displayName).trim();
+            // ignore if displayName looks like an email
+            if (!dn.includes("@")) return dn;
+        }
+        if (data?.name && String(data.name).trim() && !String(data.name).includes("@")) {
+            return String(data.name).trim();
+        }
         return fallback;
     }
 
@@ -394,17 +401,21 @@
     // /profile.html?id=3
     // /profile.html?ID=3
     function getRequestedUserId() {
-        const path = window.location.pathname || "";
-        const parts = path.split("/").filter(Boolean);
-        // profile.html / 3
-        const last = parts[parts.length - 1];
-        const prev = parts[parts.length - 2];
-        if (last && /^\d+$/.test(last)) return Number(last);
-        if (prev && /profile\.html$/i.test(prev) && last && /^\d+$/.test(last)) return Number(last);
-
+        // Prefer query string: profile.html?id=1  (works on static hosting)
         const params = new URLSearchParams(window.location.search);
         const q = params.get("id") || params.get("ID") || params.get("userId");
         if (q && /^\d+$/.test(q)) return Number(q);
+
+        // Also support path style if server rewrites it: /profile.html/1
+        const path = window.location.pathname || "";
+        const parts = path.split("/").filter(Boolean);
+        const last = parts[parts.length - 1];
+        if (last && /^\d+$/.test(last)) return Number(last);
+
+        // Hash fallback: profile.html#1
+        const hash = (window.location.hash || "").replace(/^#/, "");
+        if (hash && /^\d+$/.test(hash)) return Number(hash);
+
         return null;
     }
 
@@ -416,7 +427,11 @@
 
         if (user) {
             let displayName = user.displayName || "Player";
-            if (!user.displayName && user.email) displayName = user.email.split("@")[0];
+            // never show email-looking values
+            if (displayName.includes("@")) displayName = displayName.split("@")[0];
+            if (!user.displayName && user.email && user.email.endsWith("@goodblox.local")) {
+                displayName = user.email.split("@")[0];
+            }
             if (nameEl) nameEl.textContent = displayName;
             guestEls.forEach(el => el.style.display = "none");
             userEls.forEach(el => el.style.display = (el.id === "Alerts" || el.classList.contains("auth-state-user")) ? (el.id === "Alerts" ? "block" : "inline") : "inline");
@@ -525,7 +540,7 @@
             const username = resolveUsername(profile.data, "Player");
             const bio = (profile.data.bio || profile.data.about || profile.data.description || "").trim();
             const avatar = profile.data.avatarUrl || profile.data.avatar || DEFAULT_AVATAR;
-            const publicUrl = `https://goodblox.xyz.ci/profile.html/${profile.userId}`;
+            const publicUrl = `https://goodblox.xyz.ci/profile.html?id=${profile.userId}`;
 
             document.title = `GoodBlox - ${username}`;
             document.getElementById("profileHi").textContent = `Hi, ${username}!`;
