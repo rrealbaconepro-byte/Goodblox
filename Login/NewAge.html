@@ -9,164 +9,58 @@
   <meta name="theme-color" content="#FF0000">
   <style>
     html, body {
-      margin: 0;
-      padding: 0;
+      margin: 0; padding: 0;
       font: normal 8pt/normal 'Comic Sans MS', Verdana, sans-serif;
       background: #f8fcff url(https://i.postimg.cc/jSCmR77W/bg-gradient.jpg) repeat-x top;
-      color: #06080a;
-      min-height: 100vh;
+      color: #06080a; min-height: 100vh;
     }
-    #MasterContainer {
-      width: 100%;
-      background: url(https://i.postimg.cc/2SJJySQ0/bg-clouds.jpg) no-repeat center top;
-    }
+    #MasterContainer { width: 100%; background: url(https://i.postimg.cc/2SJJySQ0/bg-clouds.jpg) no-repeat center top; }
     #Container { margin: 0 auto; width: 900px; }
-    #Header {
-      margin: 0 auto;
-      border-top: solid 1px #000;
-      width: 900px;
-      text-align: center;
-    }
+    #Header { margin: 0 auto; border-top: solid 1px #000; width: 900px; text-align: center; }
     #Banner {
       background-image: url(https://i.postimg.cc/JztvRkkT/goodearly2009.png);
-      background-repeat: no-repeat;
-      background-position: center top;
-      border-bottom: solid 1px #000;
-      border-left: solid 1px #000;
-      border-right: solid 1px #000;
-      height: 72px;
-      text-align: center;
-      position: relative;
+      background-repeat: no-repeat; background-position: center top;
+      border-bottom: solid 1px #000; border-left: solid 1px #000;
+      border-right: solid 1px #000; height: 72px; text-align: center; position: relative;
     }
-    #Banner #Logo {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      margin: 0;
-    }
+    #Banner #Logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
     #Banner #Logo img { max-height: 60px; display: block; }
-    #Body {
-      margin: 20px 0;
-      width: 900px;
-      display: flex;
-      gap: 20px;
-      justify-content: center;
-      align-items: flex-start;
-    }
-    #SignUpPanel {
-      width: 520px;
-      background: #eee;
-      border: solid 1px #000;
-    }
+    #Body { margin: 20px 0; width: 900px; display: flex; gap: 20px; justify-content: center; align-items: flex-start; }
+    #SignUpPanel { width: 520px; background: #eee; border: solid 1px #000; }
     #SignUpPanel h2 {
-      background-color: #ccc;
-      border-bottom: solid 1px #000;
-      color: #333;
-      font-size: x-large;
-      margin: 0;
-      padding: 8px;
-      text-align: center;
+      background-color: #ccc; border-bottom: solid 1px #000; color: #333;
+      font-size: x-large; margin: 0; padding: 8px; text-align: center;
       font-family: 'Comic Sans MS', Verdana, sans-serif;
     }
-    #SignUpPanel h3 {
-      text-align: center;
-      margin: 15px 0 10px;
-      font-size: 14pt;
-    }
-    .FormSection {
-      margin: 15px 25px;
-      border: solid 1px #999;
-      background: #f8f8f8;
-      padding: 12px 15px;
-    }
-    .FormSection .SectionTitle {
-      font-weight: bold;
-      font-size: 10pt;
-      color: #333;
-      margin-bottom: 4px;
-    }
-    .FormSection .Hint {
-      font-size: 8pt;
-      color: #555;
-      margin-bottom: 10px;
-    }
+    #SignUpPanel h3 { text-align: center; margin: 15px 0 10px; font-size: 14pt; }
+    .FormSection { margin: 15px 25px; border: solid 1px #999; background: #f8f8f8; padding: 12px 15px; }
+    .FormSection .SectionTitle { font-weight: bold; font-size: 10pt; color: #333; margin-bottom: 4px; }
+    .FormSection .Hint { font-size: 8pt; color: #555; margin-bottom: 10px; }
     .FormRow { margin: 10px 0; text-align: right; }
-    .FormRow label {
-      font-weight: bold;
-      margin-right: 8px;
-      vertical-align: middle;
-    }
-    .FormRow input[type="text"],
-    .FormRow input[type="password"],
-    .FormRow input[type="email"] {
-      border: dashed 2px Gray;
-      font-family: Verdana, Sans-Serif;
-      font-size: 1.1em;
-      padding: 4px 6px;
-      width: 220px;
+    .FormRow label { font-weight: bold; margin-right: 8px; vertical-align: middle; }
+    .FormRow input[type="text"], .FormRow input[type="password"], .FormRow input[type="email"] {
+      border: dashed 2px Gray; font-family: Verdana, Sans-Serif;
+      font-size: 1.1em; padding: 4px 6px; width: 220px;
     }
     .BigButton {
-      display: block;
-      margin: 25px auto 20px;
-      background-color: #f5cd2f;
-      color: #000;
-      border: solid 1px #333;
-      font-family: 'Comic Sans MS', Verdana, sans-serif;
-      font-size: 18px;
-      font-weight: 700;
-      padding: 8px 40px;
-      cursor: pointer;
+      display: block; margin: 25px auto 20px; background-color: #f5cd2f; color: #000;
+      border: solid 1px #333; font-family: 'Comic Sans MS', Verdana, sans-serif;
+      font-size: 18px; font-weight: 700; padding: 8px 40px; cursor: pointer;
     }
     .BigButton:hover { background-color: #e6b800; }
     .BigButton:disabled { background-color: #ccc; cursor: not-allowed; }
     #SidePanels { width: 280px; }
-    .SidePanel {
-      background: #eee;
-      border: solid 1px #000;
-      margin-bottom: 15px;
-    }
+    .SidePanel { background: #eee; border: solid 1px #000; margin-bottom: 15px; }
     .SidePanel h3 {
-      background-color: #ccc;
-      border-bottom: solid 1px #000;
-      color: #333;
-      margin: 0;
-      padding: 6px;
-      text-align: center;
-      font-size: 12pt;
+      background-color: #ccc; border-bottom: solid 1px #000; color: #333;
+      margin: 0; padding: 6px; text-align: center; font-size: 12pt;
     }
-    .SidePanel .Content {
-      padding: 12px 15px;
-      font-size: 9pt;
-      line-height: 1.5em;
-    }
+    .SidePanel .Content { padding: 12px 15px; font-size: 9pt; line-height: 1.5em; }
     .SidePanel a { color: #0066cc; }
-    #Footer {
-      font: normal 8px/normal Verdana, sans-serif;
-      margin-top: 30px;
-      width: 900px;
-      text-align: center;
-      padding-bottom: 20px;
-    }
-    #message {
-      text-align: center;
-      margin: 10px 25px;
-      padding: 8px;
-      font-weight: bold;
-      display: none;
-    }
-    #message.error {
-      background: #fae5e5;
-      border: 1px solid #c00;
-      color: #c00;
-      display: block;
-    }
-    #message.success {
-      background: #e5fae5;
-      border: 1px solid #0a0;
-      color: #0a0;
-      display: block;
-    }
+    #Footer { font: normal 8px/normal Verdana, sans-serif; margin-top: 30px; width: 900px; text-align: center; padding-bottom: 20px; }
+    #message { text-align: center; margin: 10px 25px; padding: 8px; font-weight: bold; display: none; }
+    #message.error { background: #fae5e5; border: 1px solid #c00; color: #c00; display: block; }
+    #message.success { background: #e5fae5; border: 1px solid #0a0; color: #0a0; display: block; }
     @media (max-width: 940px) {
       #Container, #Header, #Footer { width: 100%; }
       #Body { width: 100%; flex-direction: column; align-items: center; }
@@ -191,7 +85,6 @@
         <div id="SignUpPanel">
           <h2>Sign Up and Play</h2>
           <h3>Create Account</h3>
-
           <div id="message" role="status" aria-live="polite"></div>
 
           <div class="FormSection">
@@ -199,7 +92,7 @@
             <div class="Hint">Use 3-20 alphanumeric characters: A-Z, a-z, 0-9, no spaces</div>
             <div class="FormRow">
               <label for="characterName">Character Name:</label>
-              <input type="text" id="characterName" maxlength="20" autocomplete="username">
+              <input type="text" id="characterName" maxlength="20" autocomplete="username" required>
             </div>
           </div>
 
@@ -208,16 +101,16 @@
             <div class="Hint">Passwords must be at least 8 characters</div>
             <div class="FormRow">
               <label for="password">Password:</label>
-              <input type="password" id="password" autocomplete="new-password">
+              <input type="password" id="password" autocomplete="new-password" required>
             </div>
             <div class="FormRow">
               <label for="confirmPassword">Confirm Password:</label>
-              <input type="password" id="confirmPassword" autocomplete="new-password">
+              <input type="password" id="confirmPassword" autocomplete="new-password" required>
             </div>
           </div>
 
           <div class="FormSection">
-            <div class="SectionTitle">Email address <span style="font-weight:normal;color:#666;">(required)</span></div>
+            <div class="SectionTitle">Email address (required)</div>
             <div class="Hint">Enter a real email address. We'll send you a verification link.</div>
             <div class="FormRow">
               <label for="email">Your Email:</label>
@@ -295,32 +188,25 @@
 
     await setPersistence(auth, browserLocalPersistence);
 
-    const message = document.getElementById("message");
-    const button = document.getElementById("registerBtn");
+    const msg = document.getElementById("message");
+    const btn = document.getElementById("registerBtn");
 
     function showMessage(text, type) {
-      message.textContent = text;
-      message.className = type;
+      msg.textContent = text;
+      msg.className = type;
     }
 
     window.registerUser = async function () {
-      const characterName =
-        document.getElementById("characterName").value.trim();
-      const password =
-        document.getElementById("password").value;
-      const confirmPassword =
-        document.getElementById("confirmPassword").value;
-      const email =
-        document.getElementById("email").value.trim();
+      const characterName = document.getElementById("characterName").value.trim();
+      const password = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+      const email = document.getElementById("email").value.trim();
 
-      message.className = "";
-      message.style.display = "none";
+      msg.className = "";
+      msg.style.display = "none";
 
       if (!/^[A-Za-z0-9]{3,20}$/.test(characterName)) {
-        showMessage(
-          "Character Name must be 3-20 alphanumeric characters (no spaces).",
-          "error"
-        );
+        showMessage("Character Name must be 3-20 alphanumeric characters (no spaces).", "error");
         return;
       }
 
@@ -334,29 +220,25 @@
         return;
       }
 
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showMessage("Please enter a valid email address. Email is required.", "error");
+      const hasRealEmail = email.length > 0;
+
+      if (!hasRealEmail ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showMessage("A valid email address is required.", "error");
         return;
       }
 
-      button.disabled = true;
-      button.textContent = "Creating account...";
+      btn.disabled = true;
+      btn.textContent = "Creating account...";
 
       let accountCreated = false;
 
       try {
-        const userCredential = await createUserWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
-
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
         accountCreated = true;
 
-        await updateProfile(user, {
-          displayName: characterName
-        });
+        await updateProfile(user, { displayName: characterName });
 
         await setDoc(doc(db, "users", user.uid), {
           uid: user.uid,
@@ -386,18 +268,17 @@
         }
 
         showMessage(
-          "Account created! Check your inbox and click the GoodBlox verification link. You can then log in.",
+          "Account created! Check your inbox (and spam folder) for the GoodBlox verification link.",
           "success"
         );
-
-        button.textContent = "Verification email sent";
+        btn.textContent = "Verification email sent";
       } catch (error) {
         console.error("GoodBlox registration error:", error);
 
         if (accountCreated) {
           showMessage(
-            "Your account was created, but the verification email could not be sent. Please contact GoodBlox support before trying to register again. Error: " +
-            (error.message || "Unknown error"),
+            "Your account was created, but the verification email was not sent. Do not register again with the same email. Please check the server configuration or contact support. " +
+            (error.message || ""),
             "error"
           );
         } else {
@@ -414,8 +295,8 @@
           }
 
           showMessage(errorMsg, "error");
-          button.disabled = false;
-          button.textContent = "Register";
+          btn.disabled = false;
+          btn.textContent = "Register";
         }
       }
     };
