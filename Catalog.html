@@ -4585,6 +4585,13 @@ dt {
 	height: 15px
 }
 
+
+.auth-state-guest { display: inline; }
+.auth-state-user { display: none; }
+#Authentication { color: #fff; font-size: 11px; font-weight: bold; }
+#Authentication a { color: #fff; }
+#AdminBtn a { color: #ff0 !important; font-weight: bold; }
+
 </style>
 		<title>GoodBlox - Catalog</title>
         
@@ -4612,7 +4619,14 @@ dt {
 				<div id="Header">
 					<div id="Banner">
 						<div id="Options">
-                                                        								<div id="Authentication"><a href="https://goodblox.xyz.ci/Login/Default.html">Login</a></div>
+                                                        								<div id="Authentication">
+                                <span class="auth-state-guest"><a href="https://goodblox.xyz.ci/Login/Default.html">Login</a></span>
+                                <span class="auth-state-user" style="display:none;color:#fff;font-size:11px;font-weight:bold;">
+                                    Logged in as: <span id="usernameDisplay">...</span>
+                                    &nbsp;|&nbsp;
+                                    <a href="#" id="logoutBtn" style="color:#fff;">Log out</a>
+                                </span>
+                            </div>
 							                            						</div>
 						<div id="Logo">
 							<a title="GoodBlox" href="https://goodblox.xyz.ci/" style="display:inline-block;cursor:pointer;">
@@ -4624,7 +4638,7 @@ dt {
 								<tbody>
 									<tr>
 										<td valign="middle">
-                                            											<a class="SignUpAndPlay" href="https://goodblox.xyz.ci/Login/NewAge.html">
+                                            											<a class="SignUpAndPlay auth-state-guest" href="https://goodblox.xyz.ci/Login/NewAge.html">
 											<img src="https://i.postimg.cc/Sx55RxLq/Signup-Banner-Blue.png" alt="Sign-up and Play!" border="0">
 											</a>
                                             										</td>
@@ -4649,6 +4663,11 @@ dt {
 						<span><a class="MenuItem" href="#">News</a>&nbsp;<a id="NewsFeed" href="#"><img src="https://i.postimg.cc/7Zbdq227/feed-icon-14x14.png" alt="RSS" border="0"></a></span>
 		                <span class="Separator">&nbsp;|&nbsp;</span>
 		                <span><a class="MenuItem" href="#">Help</a></span>
+		                <span id="AdminBtn" style="display:none;">
+		                	<span class="Separator">&nbsp;|&nbsp;</span>
+		                	<a class="MenuItem" href="#" id="adminLink" style="color:#ff0;font-weight:bold;">Admin</a>
+		                </span>
+
 					</div>
                     					<!--<div class="SystemAlert">
 						<div class="SystemAlertText" style="background-color: #000000">
@@ -4751,4 +4770,71 @@ dt {
 			</div>
 		</div>
 <script data-cfasync="false" src="js/email-decode.min.js"></script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6348bb2ed72fe93',t:'MTc5NjE1MzgzOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6348bb2ed72fe93',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><iframe height="1" width="1" style="position: absolute; top: 0px; left: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; visibility: hidden;"></iframe><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" data-cf-beacon="{" version":"2024.11.0","token":"77b7fe954bb64ace95ba24003937ed93","r":1,"spa":2}"=""></script>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyASPTQnqzLceSVjwJcJnQ6b7xglcTMf9v4",
+        authDomain: "goodblox-7f743.firebaseapp.com",
+        projectId: "goodblox-7f743",
+        storageBucket: "goodblox-7f743.firebasestorage.app",
+        messagingSenderId: "169203662686",
+        appId: "1:169203662686:web:652be6d99dcc89cfc299cf",
+        measurementId: "G-3TBS3REELE"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    function setAuthUI(user) {
+        const guestEls = document.querySelectorAll(".auth-state-guest");
+        const userEls = document.querySelectorAll(".auth-state-user");
+        const adminBtn = document.getElementById("AdminBtn");
+        const nameEl = document.getElementById("usernameDisplay");
+
+        if (user) {
+            const displayName = user.displayName || (user.email ? user.email.split("@")[0] : "Player");
+            if (nameEl) nameEl.textContent = displayName;
+
+            guestEls.forEach(el => { el.style.display = "none"; });
+            userEls.forEach(el => { el.style.display = "inline"; });
+
+            if (adminBtn) {
+                adminBtn.style.display = (displayName === "GoodBlox") ? "inline" : "none";
+            }
+        } else {
+            guestEls.forEach(el => { el.style.display = "inline"; });
+            userEls.forEach(el => { el.style.display = "none"; });
+            if (adminBtn) adminBtn.style.display = "none";
+        }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+        setAuthUI(user);
+    });
+
+    document.addEventListener("click", async (e) => {
+        const btn = e.target.closest("#logoutBtn");
+        if (!btn) return;
+        e.preventDefault();
+        try {
+            await signOut(auth);
+            setAuthUI(null);
+        } catch (err) {
+            console.error("Logout failed:", err);
+            alert("Could not log out. Please try again.");
+        }
+    });
+
+    // Optional admin click
+    document.addEventListener("click", (e) => {
+        const link = e.target.closest("#adminLink");
+        if (!link) return;
+        e.preventDefault();
+        alert("Admin panel");
+    });
+</script>
+
 </body></html>
