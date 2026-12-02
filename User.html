@@ -4662,18 +4662,19 @@ dt {
 								<div id="LoginView">
                                     									<h5>Member Login</h5>
 									<div class="AspNet-Login">
-										<form class="AspNet-Login" method="post">
+										<form class="AspNet-Login" id="goodbloxLoginForm" method="post" autocomplete="on">
 											<div class="AspNet-Login-UserPanel">
 												<label class="Label">Character Name</label>
-												<input name="UserName" tabindex="1" class="Text" autocomplete="off" type="text">
+												<input id="goodbloxUsername" name="UserName" tabindex="1" class="Text" autocomplete="username" type="text" required>
 											</div>
 											<div class="AspNet-Login-PasswordPanel">       
 												<label class="Label">Password</label>      
-												<input name="Password" tabindex="2" class="Text" autocomplete="off" type="password">
+												<input id="goodbloxPassword" name="Password" tabindex="2" class="Text" autocomplete="current-password" type="password" required>
 											</div>
 											<div class="AspNet-Login-SubmitPanel">
-												<button tabindex="3" class="Button" type="submit" name="Login">Login</button>
+												<button id="goodbloxLoginButton" tabindex="3" class="Button" type="submit" name="Login">Login</button>
 											</div>
+                                            <div id="goodbloxLoginMessage" role="status" aria-live="polite" style="display:none; margin:8px 5px; padding:7px; border:1px solid #999; background:#fff; color:#333; font:12px Verdana,sans-serif;"></div>
 											<div class="AspNet-Login-SubmitPanel">
 												<a tabindex="4" class="Button" href="Login/NewAge.html">Register</a>
 											</div>
@@ -4779,5 +4780,139 @@ dt {
 				</div>
 			</div>
 		</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import {
+    getAuth,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    setPersistence,
+    browserLocalPersistence
+  } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+  import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyASPTQnqzLceSVjwJcJnQ6b7xglcTMf9v4",
+    authDomain: "goodblox-7f743.firebaseapp.com",
+    projectId: "goodblox-7f743",
+    storageBucket: "goodblox-7f743.firebasestorage.app",
+    messagingSenderId: "169203662686",
+    appId: "1:169203662686:web:652be6d99dcc89cfc299cf",
+    measurementId: "G-3TBS3REELE"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // Force local persistence so the session survives browser restarts
+  await setPersistence(auth, browserLocalPersistence);
+
+  // Redirect immediately if already logged in
+  function goHome() {
+    // Try the most common locations used on the site
+    const candidates = [
+      "home.html",
+      "/Login/home.html",
+      "/home.html",
+      new URL("home.html", window.location.href).href
+    ];
+    window.location.replace(candidates[0]);
+  }
+
+  // This fires as soon as Firebase restores the previous session
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      goHome();
+    }
+  });
+
+  // Extra safety: if currentUser is already available
+  if (auth.currentUser) {
+    goHome();
+  }
+
+  const form = document.getElementById("goodbloxLoginForm");
+  const usernameInput = document.getElementById("goodbloxUsername");
+  const passwordInput = document.getElementById("goodbloxPassword");
+  const loginButton = document.getElementById("goodbloxLoginButton");
+  const message = document.getElementById("goodbloxLoginMessage");
+
+  function showMessage(text, isError = true) {
+    if (!message) return;
+    message.textContent = text;
+    message.style.display = "block";
+    message.style.color = isError ? "#a00000" : "#176b24";
+    message.style.borderColor = isError ? "#c66" : "#7a7";
+    message.style.backgroundColor = isError ? "#fff0f0" : "#f0fff2";
+  }
+
+  if (form) {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const username = (usernameInput?.value || "").trim();
+      const password = passwordInput?.value || "";
+
+      if (!username || !password) {
+        showMessage("Enter your character name and password.");
+        return;
+      }
+
+      const email = username.includes("@")
+        ? username
+        : `${username}@goodblox.local`;
+
+      if (loginButton) {
+        loginButton.disabled = true;
+        loginButton.textContent = "Logging in...";
+      }
+      showMessage("Signing in...", false);
+
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+        const signedInUser = credential.user;
+
+        try {
+          await addDoc(collection(db, "loginEvents"), {
+            uid: signedInUser.uid,
+            username: username,
+            email: signedInUser.email || email,
+            signedInAt: serverTimestamp(),
+            clientTime: new Date().toISOString()
+          });
+        } catch (logError) {
+          console.error("Could not save login event:", logError);
+        }
+
+        goHome();
+      } catch (error) {
+        console.error("GoodBlox login failed:", error);
+        let friendlyMessage = "Login failed. Check your character name and password.";
+
+        if (error.code === "auth/too-many-requests") {
+          friendlyMessage = "Too many attempts. Please wait a little and try again.";
+        } else if (error.code === "auth/network-request-failed") {
+          friendlyMessage = "Network error. Check your internet connection and try again.";
+        } else if (error.code === "auth/user-disabled") {
+          friendlyMessage = "This account has been disabled.";
+        } else if (error.code === "auth/invalid-credential" || error.code === "auth/wrong-password" || error.code === "auth/user-not-found") {
+          friendlyMessage = "Incorrect character name or password.";
+        }
+
+        showMessage(friendlyMessage);
+      } finally {
+        if (loginButton) {
+          loginButton.disabled = false;
+          loginButton.textContent = "Login";
+        }
+      }
+    });
+  }
+</script>
+
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" data-cf-beacon="{" version":"2024.11.0","token":"77b7fe954bb64ace95ba24003937ed93","r":1,"spa":2}"=""></script>
 </body></html>
