@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" id="www-goodblox-xyz">
+<head>
+    <title>GoodBlox - Profile</title>
+    <link rel="Shortcut Icon" type="image/ico" href="https://i.postimg.cc/YCVV0CN7/favicon.jpg">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="author" content="GoodBlox">
+    <meta name="theme-color" content="#FF0000">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            font: normal 8pt/normal 'Comic Sans MS', Verdana, sans-serif;
+            background: #f8fcff url(https://i.postimg.cc/jSCmR77W/bg-gradient.jpg) repeat-x top;
+            color: #06080a;
+            min-height: 100vh;
+        }
+        #MasterContainer {
+            width: 100%;
+            background: url(https://i.postimg.cc/2SJJySQ0/bg-clouds.jpg) no-repeat center top;
+        }
+        #Container { margin: 0 auto; width: 900px; }
+        #Header { margin: 0 auto; width: 900px; text-align: center; border-top: solid 1px #000; }
+        #Banner {
+            background-image: url(https://i.postimg.cc/JztvRkkT/goodearly2009.png);
+            background-repeat: no-repeat;
+            background-position: center top;
+            border: solid 1px #000;
+            border-top: none;
+            height: 72px;
+            position: relative;
+        }
+        #Banner #Authentication {
+            position: absolute;
+            top: 4px;
+            left: 8px;
+            color: #fff;
+            font-size: 11px;
+            font-weight: bold;
+            text-align: left;
+            z-index: 2;
+        }
+        #Banner #Authentication a { color: #fff; text-decoration: none; }
+        #Banner #Authentication a:hover { text-decoration: underline; }
+        #Banner #Logo {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+        #Banner #Logo img { max-height: 58px; border: 0; }
+        #Banner #Alerts {
+            position: absolute;
+            right: 8px;
+            top: 6px;
+            background: rgba(255,255,255,0.92);
+            border: 1px solid #000;
+            padding: 4px 10px;
+            font-size: 11px;
+            text-align: left;
+            line-height: 1.4;
+        }
+        #Banner #Alerts .robux { color: green; font-weight: bold; }
+        #Banner #Alerts .tickets { color: #fbb117; font-weight: bold; }
+        .Navigation {
+            background-color: #6e99c9;
+            border: solid 1px #000;
+            border-top: none;
+            color: #fff;
+            font-family: 'Comic Sans MS', Verdana, sans-serif;
+            font-size: 12pt;
+            line-height: 2em;
+            text-align: center;
+        }
+        .Navigation a {
+            color: white;
+            text-decoration: none;
+            margin: 0 3px;
+        }
+        .Navigation a:hover { text-decoration: underline; }
+        #AdminBtn { display: none; }
+        #AdminBtn a { color: #ff0 !important; font-weight: bold; }
+        .auth-state-guest { display: inline; }
+        .auth-state-user { display: none; }
+
+        #Body {
+            margin: 12px 0 20px;
+            width: 900px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        #LeftColumn {
+            width: 280px;
+            flex-shrink: 0;
+        }
+        #RightColumn {
+            flex: 1;
+            min-width: 0;
+        }
+        .Panel {
+            background: #aec0d9;
+            border: solid 1px #000;
+            margin-bottom: 12px;
+        }
+        .Panel h2, .Panel h3 {
+            margin: 0;
+            padding: 8px;
+            text-align: center;
+            font-size: 14pt;
+            letter-spacing: 1px;
+        }
+        .Panel .Content {
+            padding: 10px 12px 14px;
+            text-align: center;
+        }
+        #ProfileBox {
+            background: #6e99c9;
+            color: #fff;
+        }
+        #ProfileBox h2 {
+            color: #fff;
+            font-size: 16pt;
+            padding-top: 12px;
+        }
+        #ProfileBox .profile-link {
+            color: #cfe6ff;
+            font-size: 9pt;
+            word-break: break-all;
+        }
+        #ProfileBox .profile-link a { color: #dff; }
+        #ProfileBox .avatar-wrap {
+            margin: 12px auto 8px;
+        }
+        #ProfileBox .avatar-wrap img {
+            width: 140px;
+            height: 140px;
+            border: 1px solid #000;
+            background: #fff;
+            object-fit: contain;
+        }
+        #ProfileBox .menu-links {
+            text-align: left;
+            margin: 10px auto 0;
+            width: 180px;
+            font-size: 10pt;
+        }
+        #ProfileBox .menu-links a {
+            display: block;
+            color: #eaf4ff;
+            margin: 4px 0;
+            text-decoration: none;
+        }
+        #ProfileBox .menu-links a:hover { text-decoration: underline; color: #fff; }
+
+        #BioPanel {
+            background: #fff;
+        }
+        #BioPanel h3 {
+            background: #ccc;
+            border-bottom: 1px solid #000;
+            font-size: 11pt;
+        }
+        #BioPanel .Content {
+            text-align: left;
+            min-height: 60px;
+            color: #222;
+            font: 10pt Verdana, sans-serif;
+            white-space: pre-wrap;
+        }
+
+        #ShowcasePanel {
+            background: #fff;
+            border: solid 1px #000;
+        }
+        #ShowcasePanel > h3 {
+            background: #6e99c9;
+            color: #fff;
+            margin: 0;
+            padding: 6px;
+            text-align: center;
+            border-bottom: 1px solid #000;
+            font-size: 12pt;
+        }
+        .PlaceCard {
+            border-bottom: 1px solid #bbb;
+            padding: 10px;
+        }
+        .PlaceCard:last-child { border-bottom: none; }
+        .PlaceCard .title {
+            background: #ddd;
+            border: 1px solid #999;
+            padding: 4px 8px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .PlaceCard .thumb {
+            border: 1px solid #000;
+            background: #eee;
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font: 10pt Verdana, sans-serif;
+        }
+        .PlaceCard .meta {
+            margin-top: 6px;
+            color: #444;
+            font: 9pt Verdana, sans-serif;
+        }
+        #NoGames {
+            display: none;
+            padding: 24px 12px;
+            text-align: center;
+            color: #555;
+            font: 11pt Verdana, sans-serif;
+        }
+
+        #Footer {
+            font: normal 8px/normal Verdana, sans-serif;
+            margin-top: 10px;
+            text-align: center;
+            padding-bottom: 20px;
+        }
+        .Legalese { font-size: 7pt; }
+
+        .Loading, .ErrorBox {
+            padding: 30px;
+            text-align: center;
+            font: 12px Verdana, sans-serif;
+            color: #444;
+        }
+        .ErrorBox { color: #a00; }
+    </style>
+</head>
+<body>
+<div id="MasterContainer">
+    <div id="Container">
+        <div id="Header">
+            <div id="Banner">
+                <div id="Authentication">
+                    <span class="auth-state-guest">
+                        <a href="https://goodblox.xyz.ci/Login/Default.html">Login</a>
+                    </span>
+                    <span class="auth-state-user">
+                        Logged in as: <span id="usernameDisplay">...</span>
+                        &nbsp;|&nbsp;
+                        <a href="#" id="logoutBtn">Logout</a>
+                    </span>
+                </div>
+                <div id="Logo">
+                    <a href="https://goodblox.xyz.ci/">
+                        <img src="https://i.postimg.cc/XYhhqYfD/goodblox-logo.png" alt="GoodBlox">
+                    </a>
+                </div>
+                <div id="Alerts" class="auth-state-user">
+                    <span class="robux" id="currencyRobux">0 GOODBUX</span><br>
+                    <span class="tickets" id="currencyTickets">0 Tickets</span>
+                </div>
+            </div>
+            <div class="Navigation">
+                <a href="https://goodblox.xyz.ci/User.html">My GoodBlox</a> |
+                <a href="https://goodblox.xyz.ci/Games.html">Games</a> |
+                <a href="https://goodblox.xyz.ci/Catalog.html">Catalog</a> |
+                <a href="https://goodblox.xyz.ci/Browse.html">People</a> |
+                <a href="https://goodblox.xyz.ci/Upgrades/BuildersClub.html">Builders Club</a> |
+                <a href="https://goodblox.xyz.ci/Forum/Default.html">Forum</a> |
+                <a href="#">News</a> |
+                <a href="#">Help</a>
+                <span id="AdminBtn">
+                    | <a href="#" id="adminLink">Admin</a>
+                </span>
+            </div>
+        </div>
+
+        <div id="Body">
+            <div id="LeftColumn">
+                <div class="Panel" id="ProfileBox">
+                    <h2 id="profileHi">Hi!</h2>
+                    <div class="Content">
+                        <div class="profile-link">
+                            Your GoodBlox:<br>
+                            <a id="profilePublicLink" href="#">Loading...</a>
+                        </div>
+                        <div class="avatar-wrap">
+                            <img id="profileAvatar" src="https://i.postimg.cc/Sx55Rx6Z/figure1.png" alt="Avatar">
+                        </div>
+                        <div class="menu-links" id="profileMenu">
+                            <a href="https://goodblox.xyz.ci/my/inbox/">Inbox</a>
+                            <a href="https://goodblox.xyz.ci/my/character/">Change Character</a>
+                            <a href="https://goodblox.xyz.ci/my/editprofile/">Edit Profile</a>
+                            <a href="https://goodblox.xyz.ci/Upgrades/BuildersClub.html">Account Upgrades</a>
+                            <a href="https://goodblox.xyz.ci/my/accountbalance/">Account Balance</a>
+                            <a href="#" id="viewPublicProfile">View Public Profile</a>
+                            <a href="https://goodblox.xyz.ci/my/createplace/">Create New Place</a>
+                            <a href="https://goodblox.xyz.ci/my/share/">Share GOODBLOX</a>
+                            <a href="https://goodblox.xyz.ci/Upgrades/Robux.html">Buy GOODBUX</a>
+                            <a href="https://goodblox.xyz.ci/my/trade/">Trade Currency</a>
+                            <a href="https://goodblox.xyz.ci/my/inventory/">Ad Inventory</a>
+                            <a href="https://goodblox.xyz.ci/my/invitations/">Invitations</a>
+                            <a href="https://goodblox.xyz.ci/info/TermsOfService.html">Terms, Conditions, and Rules</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="Panel" id="BioPanel">
+                    <h3>About Me</h3>
+                    <div class="Content" id="profileBio">No bio set.</div>
+                </div>
+            </div>
+
+            <div id="RightColumn">
+                <div id="ShowcasePanel">
+                    <h3>Showcase</h3>
+                    <div id="GamesList"></div>
+                    <div id="NoGames">This user has no places yet.</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="Footer">
+            <hr>
+            <p class="Legalese">
+                GoodBlox ©2009 – Based off of January 2009<br>
+                <a href="https://goodblox.xyz.ci/info/Privacy.html"><b>Privacy Policy</b></a>
+                &nbsp;|&nbsp; <a href="https://goodblox.xyz.ci/info/About.html">About Us</a>
+                &nbsp;|&nbsp; <a href="https://goodblox.xyz.ci/my/discord/">Discord</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import {
+        getFirestore,
+        collection,
+        getDocs,
+        doc,
+        getDoc,
+        query,
+        where
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyASPTQnqzLceSVjwJcJnQ6b7xglcTMf9v4",
+        authDomain: "goodblox-7f743.firebaseapp.com",
+        projectId: "goodblox-7f743",
+        storageBucket: "goodblox-7f743.firebasestorage.app",
+        messagingSenderId: "169203662686",
+        appId: "1:169203662686:web:652be6d99dcc89cfc299cf",
+        measurementId: "G-3TBS3REELE"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const DEFAULT_AVATAR = "https://i.postimg.cc/Sx55Rx6Z/figure1.png";
+
+    function escapeHtml(str) {
+        return String(str ?? "")
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#39;");
+    }
+
+    function toMillis(value) {
+        if (value == null) return Number.MAX_SAFE_INTEGER;
+        if (typeof value.toMillis === "function") return value.toMillis();
+        if (typeof value.seconds === "number") {
+            return (value.seconds * 1000) + Math.floor((value.nanoseconds || 0) / 1e6);
+        }
+        if (typeof value === "number" && Number.isFinite(value)) return value;
+        const parsed = Date.parse(value);
+        if (!Number.isNaN(parsed)) return parsed;
+        return Number.MAX_SAFE_INTEGER;
+    }
+
+    function resolveUsername(data, fallback = "Player") {
+        if (data?.username && String(data.username).trim()) return String(data.username).trim();
+        if (data?.displayName && String(data.displayName).trim()) return String(data.displayName).trim();
+        if (data?.name && String(data.name).trim()) return String(data.name).trim();
+        if (data?.email && String(data.email).includes("@")) return String(data.email).split("@")[0];
+        return fallback;
+    }
+
+    // Support:
+    // /profile.html/3
+    // /profile.html?id=3
+    // /profile.html?ID=3
+    function getRequestedUserId() {
+        const path = window.location.pathname || "";
+        const parts = path.split("/").filter(Boolean);
+        // profile.html / 3
+        const last = parts[parts.length - 1];
+        const prev = parts[parts.length - 2];
+        if (last && /^\d+$/.test(last)) return Number(last);
+        if (prev && /profile\.html$/i.test(prev) && last && /^\d+$/.test(last)) return Number(last);
+
+        const params = new URLSearchParams(window.location.search);
+        const q = params.get("id") || params.get("ID") || params.get("userId");
+        if (q && /^\d+$/.test(q)) return Number(q);
+        return null;
+    }
+
+    function setAuthUI(user) {
+        const guestEls = document.querySelectorAll(".auth-state-guest");
+        const userEls = document.querySelectorAll(".auth-state-user");
+        const adminBtn = document.getElementById("AdminBtn");
+        const nameEl = document.getElementById("usernameDisplay");
+
+        if (user) {
+            let displayName = user.displayName || "Player";
+            if (!user.displayName && user.email) displayName = user.email.split("@")[0];
+            if (nameEl) nameEl.textContent = displayName;
+            guestEls.forEach(el => el.style.display = "none");
+            userEls.forEach(el => el.style.display = (el.id === "Alerts" || el.classList.contains("auth-state-user")) ? (el.id === "Alerts" ? "block" : "inline") : "inline");
+            // force alerts box visible only when logged in
+            const alerts = document.getElementById("Alerts");
+            if (alerts) alerts.style.display = "block";
+            if (adminBtn) adminBtn.style.display = (displayName === "GoodBlox") ? "inline" : "none";
+        } else {
+            guestEls.forEach(el => el.style.display = "inline");
+            userEls.forEach(el => el.style.display = "none");
+            const alerts = document.getElementById("Alerts");
+            if (alerts) alerts.style.display = "none";
+            if (adminBtn) adminBtn.style.display = "none";
+        }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+        setAuthUI(user);
+        if (user) {
+            // optional currency from user doc
+            try {
+                const uref = doc(db, "users", user.uid);
+                const usnap = await getDoc(uref);
+                if (usnap.exists()) {
+                    const d = usnap.data() || {};
+                    const robux = d.goodbux ?? d.robux ?? 0;
+                    const tickets = d.tickets ?? 0;
+                    const rEl = document.getElementById("currencyRobux");
+                    const tEl = document.getElementById("currencyTickets");
+                    if (rEl) rEl.textContent = `${robux} GOODBUX`;
+                    if (tEl) tEl.textContent = `${tickets} Tickets`;
+                }
+            } catch (_) {}
+        }
+    });
+
+    document.getElementById("logoutBtn")?.addEventListener("click", async (e) => {
+        e.preventDefault();
+        try {
+            await signOut(auth);
+            setAuthUI(null);
+        } catch (err) {
+            console.error(err);
+            alert("Could not log out.");
+        }
+    });
+
+    document.getElementById("adminLink")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        alert("Admin panel");
+    });
+
+    async function loadAllUsersSortedByJoin() {
+        const snap = await getDocs(collection(db, "users"));
+        const users = [];
+        snap.forEach(docSnap => {
+            const data = docSnap.data() || {};
+            const createdRaw = data.createdAt ?? data.createdMs ?? data.clientTime ?? data.created ?? null;
+            users.push({
+                uid: docSnap.id,
+                data,
+                createdMs: toMillis(createdRaw)
+            });
+        });
+        users.sort((a, b) => {
+            if (a.createdMs !== b.createdMs) return a.createdMs - b.createdMs;
+            return String(a.uid).localeCompare(String(b.uid));
+        });
+        // assign permanent ids
+        users.forEach((u, i) => { u.userId = i + 1; });
+        return users;
+    }
+
+    async function loadProfile() {
+        const requestedId = getRequestedUserId();
+        const gamesList = document.getElementById("GamesList");
+        const noGames = document.getElementById("NoGames");
+        const showcase = document.getElementById("ShowcasePanel");
+
+        try {
+            const users = await loadAllUsersSortedByJoin();
+            if (!users.length) {
+                document.getElementById("profileHi").textContent = "User not found";
+                document.getElementById("profilePublicLink").textContent = "No users yet";
+                return;
+            }
+
+            let profile = null;
+            if (requestedId != null) {
+                profile = users.find(u => u.userId === requestedId) || null;
+            } else {
+                // fallback: show current logged in user if possible, else user #1
+                const current = auth.currentUser;
+                if (current) profile = users.find(u => u.uid === current.uid) || null;
+                if (!profile) profile = users[0];
+            }
+
+            if (!profile) {
+                document.getElementById("profileHi").textContent = "User not found";
+                document.getElementById("profilePublicLink").textContent = "Invalid profile id";
+                document.getElementById("profileBio").textContent = "";
+                showcase.style.display = "none";
+                return;
+            }
+
+            const username = resolveUsername(profile.data, "Player");
+            const bio = (profile.data.bio || profile.data.about || profile.data.description || "").trim();
+            const avatar = profile.data.avatarUrl || profile.data.avatar || DEFAULT_AVATAR;
+            const publicUrl = `https://goodblox.xyz.ci/profile.html/${profile.userId}`;
+
+            document.title = `GoodBlox - ${username}`;
+            document.getElementById("profileHi").textContent = `Hi, ${username}!`;
+            const linkEl = document.getElementById("profilePublicLink");
+            linkEl.textContent = publicUrl;
+            linkEl.href = publicUrl;
+            document.getElementById("viewPublicProfile").href = publicUrl;
+            document.getElementById("profileAvatar").src = avatar;
+            document.getElementById("profileBio").textContent = bio || "This user has not written a bio yet.";
+
+            // Games / places
+            // Expected optional field: places: [{name, visits, thumbnail, isPublic}]
+            // or collection places where ownerUid == profile.uid
+            let places = Array.isArray(profile.data.places) ? profile.data.places : [];
+
+            if (!places.length) {
+                try {
+                    const pq = query(collection(db, "places"), where("ownerUid", "==", profile.uid));
+                    const psnap = await getDocs(pq);
+                    psnap.forEach(p => {
+                        const d = p.data() || {};
+                        places.push({
+                            name: d.name || d.title || "Untitled Place",
+                            visits: d.visits || 0,
+                            thumbnail: d.thumbnail || "",
+                            isPublic: d.isPublic !== false
+                        });
+                    });
+                } catch (_) {
+                    // places collection may not exist / no permission — ignore
+                }
+            }
+
+            if (!places.length) {
+                gamesList.innerHTML = "";
+                noGames.style.display = "block";
+                // hide whole showcase box if no games (requested)
+                showcase.style.display = "none";
+            } else {
+                showcase.style.display = "block";
+                noGames.style.display = "none";
+                gamesList.innerHTML = places.map(p => {
+                    const name = escapeHtml(p.name || "Untitled Place");
+                    const visits = Number(p.visits || 0);
+                    const thumb = p.thumbnail
+                        ? `<img src="${escapeHtml(p.thumbnail)}" alt="${name}" style="max-width:100%;max-height:100%;">`
+                        : `<span>No thumbnail</span>`;
+                    return `
+                        <div class="PlaceCard">
+                            <div class="title">${name}</div>
+                            <div class="thumb">${thumb}</div>
+                            <div class="meta">Visited ${visits} times</div>
+                        </div>
+                    `;
+                }).join("");
+            }
+        } catch (err) {
+            console.error(err);
+            document.getElementById("profileHi").textContent = "Error loading profile";
+            document.getElementById("profileBio").textContent = err.message || String(err);
+        }
+    }
+
+    loadProfile();
+</script>
+</body>
+</html>
