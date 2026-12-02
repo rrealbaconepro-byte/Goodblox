@@ -232,12 +232,15 @@
       btn.textContent = "Creating account...";
 
       let accountCreated = false;
+      let profileSaved = false;
+      let currentStage = "creating-auth-account";
 
       try {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
         accountCreated = true;
 
+        currentStage = "saving-profile";
         await updateProfile(user, { displayName: characterName });
 
         await setDoc(doc(db, "users", user.uid), {
@@ -249,9 +252,11 @@
           createdAt: serverTimestamp(),
           lastLogin: serverTimestamp(),
           isBanned: false,
-          role: characterName === "GoodBlox" ? "admin" : "player"
+          role: "player"
         });
+        profileSaved = true;
 
+        currentStage = "sending-verification";
         const idToken = await user.getIdToken();
 
         const response = await fetch("/api/send-verification", {
@@ -275,12 +280,23 @@
       } catch (error) {
         console.error("GoodBlox registration error:", error);
 
-        if (accountCreated) {
+        if (accountCreated && !profileSaved) {
           showMessage(
-            "Your account was created, but the verification email was not sent. Do not register again with the same email. Please check the server configuration or contact support. " +
-            (error.message || ""),
+            "Your Firebase Auth account was created, but Firestore could not save its profile. Do not register again with this email. Firestore error: " +
+            (error.code || error.message || "unknown error") +
+            ". Check Firestore Rules for users/{uid}: allow create only when request.auth.uid == uid and the submitted role is player.",
             "error"
           );
+          btn.disabled = true;
+          btn.textContent = "Account created - profile needs fixing";
+        } else if (accountCreated) {
+          showMessage(
+            "Your account and Firestore profile were saved, but the verification email was not sent. Server error: " +
+            (error.message || "unknown error"),
+            "error"
+          );
+          btn.disabled = false;
+          btn.textContent = "Retry verification email";
         } else {
           let errorMsg = "Registration failed. ";
 
