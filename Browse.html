@@ -234,7 +234,12 @@
         const nameEl = document.getElementById("usernameDisplay");
 
         if (user) {
-            const displayName = user.displayName || (user.email ? user.email.split("@")[0] : "Player");
+            // Prefer displayName / username style, never show email in the banner
+            let displayName = user.displayName || "Player";
+            if (displayName.includes("@")) displayName = displayName.split("@")[0];
+            if (!user.displayName && user.email && user.email.endsWith("@goodblox.local")) {
+                displayName = user.email.split("@")[0];
+            }
             if (nameEl) nameEl.textContent = displayName;
             guestEls.forEach(el => el.style.display = "none");
             userEls.forEach(el => el.style.display = "inline");
@@ -273,30 +278,26 @@
             .replaceAll("'", "&#39;");
     }
 
-    // Convert any Firestore/JS date-ish value into millisecond timestamp
+    // Convert any date-ish value into millisecond timestamp
     function toMillis(value) {
-        if (value == null) return Number.MAX_SAFE_INTEGER; // unknown = last
-        // Firestore Timestamp
+        if (value == null) return Number.MAX_SAFE_INTEGER;
         if (typeof value.toMillis === "function") return value.toMillis();
         if (typeof value.seconds === "number") {
             return (value.seconds * 1000) + Math.floor((value.nanoseconds || 0) / 1e6);
         }
-        // number already ms
         if (typeof value === "number" && Number.isFinite(value)) return value;
-        // ISO / date string
         const parsed = Date.parse(value);
         if (!Number.isNaN(parsed)) return parsed;
         return Number.MAX_SAFE_INTEGER;
     }
 
     function profileUrl(userId) {
-        return `https://goodblox.xyz.ci/profile.html/${userId}`;
+        return `https://goodblox.xyz.ci/profile.html?id=${userId}`;
     }
 
     function formatCreated(ms) {
         if (!Number.isFinite(ms) || ms === Number.MAX_SAFE_INTEGER) return "Unknown";
         const d = new Date(ms);
-        // year-month-day hour:minute:second.millisecond
         const pad = (n, len = 2) => String(n).padStart(len, "0");
         return (
             d.getFullYear() + "-" +
@@ -304,9 +305,22 @@
             pad(d.getDate()) + " " +
             pad(d.getHours()) + ":" +
             pad(d.getMinutes()) + ":" +
-            pad(d.getSeconds()) + "." +
-            pad(d.getMilliseconds(), 3)
+            pad(d.getSeconds())
         );
+    }
+
+    // Get a clean username only (never email)
+    function resolveUsername(data) {
+        // Registered character/username only — never email
+        if (data.username && String(data.username).trim()) return String(data.username).trim();
+        if (data.characterName && String(data.characterName).trim()) return String(data.characterName).trim();
+        if (data.displayName && String(data.displayName).trim() && !String(data.displayName).includes("@")) {
+            return String(data.displayName).trim();
+        }
+        if (data.name && String(data.name).trim() && !String(data.name).includes("@")) {
+            return String(data.name).trim();
+        }
+        return "Player";
     }
 
     async function loadUsers() {
@@ -322,7 +336,6 @@
             const users = [];
             snap.forEach(docSnap => {
                 const data = docSnap.data() || {};
-                // Prefer createdAt, then clientTime, then createdMs
                 const createdRaw =
                     data.createdAt ??
                     data.createdMs ??
@@ -332,25 +345,27 @@
 
                 users.push({
                     uid: docSnap.id,
-                    username: data.username || data.displayName || data.name || (data.email ? String(data.email).split("@")[0] : "Player"),
+                    username: resolveUsername(data),
                     role: data.role || "user",
-                    createdMs: toMillis(createdRaw),
-                    createdRaw
+                    createdMs: toMillis(createdRaw)
                 });
             });
 
-            // Sort by exact creation time (year → day → hour → second → millisecond)
-            // Earliest account first
+            // 1) Sort OLDEST first to assign permanent user IDs
             users.sort((a, b) => {
                 if (a.createdMs !== b.createdMs) return a.createdMs - b.createdMs;
-                // Perfect tie-breaker: uid string
                 return String(a.uid).localeCompare(String(b.uid));
             });
 
-            // Assign permanent-style sequential IDs based on that order
-            // First ever created user = 1, next = 2, ...
+            // First ever account = #1, next = #2, ...
             users.forEach((u, index) => {
                 u.userId = index + 1;
+            });
+
+            // 2) Sort NEWEST first for display (new users up front)
+            users.sort((a, b) => {
+                if (a.createdMs !== b.createdMs) return b.createdMs - a.createdMs;
+                return b.userId - a.userId;
             });
 
             list.innerHTML = users.map(u => {
