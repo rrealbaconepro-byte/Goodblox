@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoodBlox - Account Settings</title>
+<link rel="icon" href="https://i.postimg.cc/YCVV0CN7/favicon.jpg">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font: 10pt Verdana, sans-serif;
+    background: #f8fcff url("https://i.postimg.cc/jSCmR77W/bg-gradient.jpg") repeat-x top;
+    color: #222;
+}
+
+#Container {
+    width: 900px;
+    max-width: 96%;
+    margin: 20px auto;
+}
+
+#Banner {
+    height: 72px;
+    border: 1px solid black;
+    background: url("https://i.postimg.cc/JztvRkkT/goodearly2009.png") center no-repeat;
+    position: relative;
+}
+
+#Logo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+#Logo img { max-height: 58px; }
+
+.Navigation {
+    background: #6e99c9;
+    border: 1px solid black;
+    border-top: 0;
+    text-align: center;
+    font: 12pt/2em "Comic Sans MS", Verdana, sans-serif;
+    color: white;
+}
+
+.Navigation a {
+    color: white;
+    text-decoration: none;
+    margin: 0 4px;
+}
+
+.Navigation a:hover { text-decoration: underline; }
+
+h2 { margin-top: 0; }
+
+.Panel {
+    background: white;
+    border: 1px solid black;
+    margin: 15px 0;
+}
+
+.Panel h3 {
+    background: #ccc;
+    border-bottom: 1px solid black;
+    padding: 9px;
+    margin: 0;
+}
+
+.Content { padding: 15px; }
+
+label {
+    display: block;
+    font-weight: bold;
+    margin: 12px 0 5px;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 9px;
+    border: 1px solid #999;
+    font: inherit;
+}
+
+textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+button {
+    border: 1px solid #333;
+    background: #6e99c9;
+    color: white;
+    padding: 9px 16px;
+    margin-top: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover { background: #527eaf; }
+
+.danger { background: #b90000; }
+.danger:hover { background: #850000; }
+
+.success {
+    color: green;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.error {
+    color: #c00;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.warning {
+    background: #fff3d4;
+    border: 1px solid #d5a500;
+    padding: 12px;
+    margin: 10px 0;
+}
+
+#deleteConfirm {
+    display: none;
+    border: 2px solid #b90000;
+    padding: 15px;
+    margin-top: 15px;
+}
+
+#deactivatedNotice {
+    display: none;
+}
+
+@media(max-width:600px) {
+    #Container { width: 96%; }
+    .Navigation { font-size: 10pt; }
+}
+</style>
+</head>
+
+<body>
+<div id="Container">
+
+    <div id="Banner">
+        <div id="Logo">
+            <a href="../home.html">
+                <img src="https://i.postimg.cc/XYhhqYfD/goodblox-logo.png" alt="GoodBlox">
+            </a>
+        </div>
+    </div>
+
+    <div class="Navigation">
+        <a href="../User.html">My GoodBlox</a> |
+        <a href="../Games.html">Games</a> |
+        <a href="../Catalog.html">Catalog</a> |
+        <a href="../Browse.html">People</a> |
+        <a href="../Upgrades/BuildersClub.html">Builders Club</a> |
+        <a href="../Forum/Default.html">Forum</a> |
+        <a href="../home.html">Home</a>
+    </div>
+
+    <h2>Account Settings</h2>
+
+    <div id="deactivatedNotice" class="warning">
+        Your account is currently deactivated. Your profile is hidden.
+        Reactivate your account to use GoodBlox again.
+        <br>
+        <button id="reactivateBtn">Reactivate Account</button>
+    </div>
+
+    <div class="Panel">
+        <h3>Profile Information</h3>
+        <div class="Content">
+            <label>Username</label>
+            <input id="username" disabled>
+
+            <label>Email Address</label>
+            <input id="email" disabled>
+
+            <label>Profile Bio</label>
+            <textarea id="bio" maxlength="500" placeholder="Tell people about yourself..."></textarea>
+
+            <button id="saveProfile">Save Profile</button>
+            <div id="profileMessage"></div>
+        </div>
+    </div>
+
+    <div class="Panel">
+        <h3>Change Password</h3>
+        <div class="Content">
+            <label>Current Password</label>
+            <input id="currentPassword" type="password" autocomplete="current-password">
+
+            <label>New Password</label>
+            <input id="newPassword" type="password" autocomplete="new-password">
+
+            <label>Confirm New Password</label>
+            <input id="confirmPassword" type="password" autocomplete="new-password">
+
+            <button id="changePassword">Change Password</button>
+            <div id="passwordMessage"></div>
+        </div>
+    </div>
+
+    <div class="Panel">
+        <h3>Deactivate Account</h3>
+        <div class="Content">
+            <p>
+                Deactivating your account hides your profile from other users.
+                You won't be able to use your account until you reactivate it.
+                Your data will not be deleted.
+            </p>
+            <button class="danger" id="deactivateBtn">Deactivate My Account</button>
+            <div id="deactivateMessage"></div>
+        </div>
+    </div>
+
+    <div class="Panel">
+        <h3>Delete Account</h3>
+        <div class="Content">
+            <div class="warning">
+                <strong>Warning:</strong> Account deletion is permanent.
+                Your profile and account data will be removed.
+            </div>
+
+            <button class="danger" id="showDeleteConfirm">Delete My Account</button>
+
+            <div id="deleteConfirm">
+                <h3>Are you absolutely sure?</h3>
+                <p>This action cannot be undone.</p>
+
+                <label>Enter your password to confirm</label>
+                <input id="deletePassword" type="password" autocomplete="current-password">
+
+                <button class="danger" id="confirmDelete">Confirm Permanent Deletion</button>
+                <button id="cancelDelete">Cancel</button>
+
+                <div id="deleteMessage"></div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+
+import {
+    getAuth,
+    onAuthStateChanged,
+    EmailAuthProvider,
+    reauthenticateWithCredential,
+    updatePassword,
+    signOut
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+import {
+    getFirestore,
+    doc,
+    getDoc,
+    updateDoc
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyASPTQnqzLceSVjwJcJnQ6b7xglcTMf9v4",
+    authDomain: "goodblox-7f743.firebaseapp.com",
+    projectId: "goodblox-7f743",
+    storageBucket: "goodblox-7f743.firebasestorage.app",
+    messagingSenderId: "169203662686",
+    appId: "1:169203662686:web:652be6d99dcc89cfc299cf",
+    measurementId: "G-3TBS3REELE"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let accountData = null;
+
+const $ = id => document.getElementById(id);
+
+function message(id, text, type) {
+    $(id).textContent = text;
+    $(id).className = type;
+}
+
+onAuthStateChanged(auth, async user => {
+    if (!user) {
+        location.href = "https://goodblox.xyz.ci/Login/Default.html";
+        return;
+    }
+
+    currentUser = user;
+
+    try {
+        const snapshot = await getDoc(doc(db, "users", user.uid));
+
+        if (!snapshot.exists()) {
+            message("profileMessage", "Your profile could not be found.", "error");
+            return;
+        }
+
+        accountData = snapshot.data();
+
+        $("username").value = user.displayName || accountData.username || "";
+        $("email").value = user.email || "";
+        $("bio").value = accountData.bio || "";
+
+        if (accountData.deactivated === true) {
+            $("deactivatedNotice").style.display = "block";
+            document.querySelectorAll(".Panel").forEach(panel => {
+                panel.style.display = "none";
+            });
+        }
+    } catch (error) {
+        message("profileMessage", error.message, "error");
+    }
+});
+
+// Save profile bio
+$("saveProfile").addEventListener("click", async () => {
+    if (!currentUser) return;
+
+    const bio = $("bio").value.trim();
+
+    try {
+        await updateDoc(doc(db, "users", currentUser.uid), {
+            bio: bio
+        });
+
+        message("profileMessage", "Profile updated successfully!", "success");
+    } catch (error) {
+        message("profileMessage", error.message, "error");
+    }
+});
+
+// Change password
+$("changePassword").addEventListener("click", async () => {
+    const currentPassword = $("currentPassword").value;
+    const newPassword = $("newPassword").value;
+    const confirmPassword = $("confirmPassword").value;
+
+    if (!currentUser) return;
+
+    if (!currentPassword || !newPassword) {
+        message("passwordMessage", "Complete all password fields.", "error");
+        return;
+    }
+
+    if (newPassword.length < 8) {
+        message("passwordMessage", "Your new password must be at least 8 characters.", "error");
+        return;
+    }
+
+    if (newPassword !== confirmPassword) {
+        message("passwordMessage", "Passwords do not match.", "error");
+        return;
+    }
+
+    try {
+        const credential = EmailAuthProvider.credential(
+            currentUser.email,
+            currentPassword
+        );
+
+        await reauthenticateWithCredential(currentUser, credential);
+        await updatePassword(currentUser, newPassword);
+
+        $("currentPassword").value = "";
+        $("newPassword").value = "";
+        $("confirmPassword").value = "";
+
+        message("passwordMessage", "Password changed successfully!", "success");
+    } catch (error) {
+        message("passwordMessage", error.message, "error");
+    }
+});
+
+// Deactivate account
+$("deactivateBtn").addEventListener("click", async () => {
+    if (!currentUser) return;
+
+    if (!confirm("Are you sure you want to deactivate your account?")) return;
+
+    try {
+        const response = await fetch("/api/account/deactivate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ uid: currentUser.uid })
+        });
+
+        if (!response.ok) throw new Error("Could not deactivate account.");
+
+        await signOut(auth);
+        location.href = "https://goodblox.xyz.ci/Login/Default.html";
+    } catch (error) {
+        message("deactivateMessage", error.message, "error");
+    }
+});
+
+// Reactivate account
+$("reactivateBtn").addEventListener("click", async () => {
+    if (!currentUser) return;
+
+    try {
+        const response = await fetch("/api/account/reactivate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ uid: currentUser.uid })
+        });
+
+        if (!response.ok) throw new Error("Could not reactivate account.");
+
+        location.reload();
+    } catch (error) {
+        alert(error.message);
+    }
+});
+
+// Delete account confirmation
+$("showDeleteConfirm").addEventListener("click", () => {
+    $("deleteConfirm").style.display = "block";
+});
+
+$("cancelDelete").addEventListener("click", () => {
+    $("deleteConfirm").style.display = "none";
+    $("deletePassword").value = "";
+});
+
+// Permanent deletion
+$("confirmDelete").addEventListener("click", async () => {
+    if (!currentUser) return;
+
+    const password = $("deletePassword").value;
+
+    if (!password) {
+        message("deleteMessage", "Enter your password first.", "error");
+        return;
+    }
+
+    if (!confirm("FINAL WARNING: Permanently delete your GoodBlox account?")) return;
+
+    try {
+        const credential = EmailAuthProvider.credential(
+            currentUser.email,
+            password
+        );
+
+        await reauthenticateWithCredential(currentUser, credential);
+
+        const idToken = await currentUser.getIdToken(true);
+
+        const response = await fetch("/api/account/delete", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + idToken
+            }
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Account deletion failed.");
+        }
+
+        await signOut(auth);
+
+        alert("Your GoodBlox account has been permanently deleted.");
+        location.href = "https://goodblox.xyz.ci/";
+    } catch (error) {
+        message("deleteMessage", error.message, "error");
+    }
+});
+</script>
+
+</body>
+</html>
