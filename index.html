@@ -4783,7 +4783,13 @@ dt {
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+  import {
+    getAuth,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    setPersistence,
+    browserLocalPersistence
+  } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
   import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -4800,6 +4806,13 @@ dt {
   const auth = getAuth(app);
   const db = getFirestore(app);
 
+  // Already logged in? → redirect to home
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      window.location.replace("home.html");
+    }
+  });
+
   const form = document.getElementById("goodbloxLoginForm");
   const usernameInput = document.getElementById("goodbloxUsername");
   const passwordInput = document.getElementById("goodbloxPassword");
@@ -4814,64 +4827,67 @@ dt {
     message.style.backgroundColor = isError ? "#fff0f0" : "#f0fff2";
   }
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
+  if (form) {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
 
-    const username = usernameInput.value.trim();
-    const password = passwordInput.value;
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value;
 
-    if (!username || !password) {
-      showMessage("Enter your character name and password.");
-      return;
-    }
-
-    // GoodBlox usernames are mapped to the Firebase email convention used by this site.
-    const email = username.includes("@")
-      ? username
-      : `${username}@goodblox.local`;
-
-    loginButton.disabled = true;
-    loginButton.textContent = "Logging in...";
-    showMessage("Signing in...", false);
-
-    try {
-      const credential = await signInWithEmailAndPassword(auth, email, password);
-      const signedInUser = credential.user;
-
-      // Store login metadata only. Never store the user's password.
-      try {
-        await addDoc(collection(db, "loginEvents"), {
-          uid: signedInUser.uid,
-          username: username,
-          email: signedInUser.email || email,
-          signedInAt: serverTimestamp(),
-          clientTime: new Date().toISOString()
-        });
-      } catch (logError) {
-        console.error("Could not save login event:", logError);
-        showMessage("You are signed in, but login activity could not be saved. Check Firestore rules.", true);
+      if (!username || !password) {
+        showMessage("Enter your character name and password.");
         return;
       }
 
-      window.location.href = new URL("home.html", window.location.href).href;
-    } catch (error) {
-      console.error("GoodBlox login failed:", error);
-      let friendlyMessage = "Login failed. Check your character name and password.";
+      // GoodBlox usernames are mapped to the Firebase email convention used by this site.
+      const email = username.includes("@")
+        ? username
+        : `${username}@goodblox.local`;
 
-      if (error.code === "auth/too-many-requests") {
-        friendlyMessage = "Too many attempts. Please wait a little and try again.";
-      } else if (error.code === "auth/network-request-failed") {
-        friendlyMessage = "Network error. Check your internet connection and try again.";
-      } else if (error.code === "auth/user-disabled") {
-        friendlyMessage = "This account has been disabled.";
+      loginButton.disabled = true;
+      loginButton.textContent = "Logging in...";
+      showMessage("Signing in...", false);
+
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+        const signedInUser = credential.user;
+
+        // Store login metadata only. Never store the user's password.
+        try {
+          await addDoc(collection(db, "loginEvents"), {
+            uid: signedInUser.uid,
+            username: username,
+            email: signedInUser.email || email,
+            signedInAt: serverTimestamp(),
+            clientTime: new Date().toISOString()
+          });
+        } catch (logError) {
+          console.error("Could not save login event:", logError);
+          // still continue to home
+        }
+
+        window.location.replace("home.html");
+      } catch (error) {
+        console.error("GoodBlox login failed:", error);
+        let friendlyMessage = "Login failed. Check your character name and password.";
+
+        if (error.code === "auth/too-many-requests") {
+          friendlyMessage = "Too many attempts. Please wait a little and try again.";
+        } else if (error.code === "auth/network-request-failed") {
+          friendlyMessage = "Network error. Check your internet connection and try again.";
+        } else if (error.code === "auth/user-disabled") {
+          friendlyMessage = "This account has been disabled.";
+        }
+
+        showMessage(friendlyMessage);
+      } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "Login";
       }
-
-      showMessage(friendlyMessage);
-    } finally {
-      loginButton.disabled = false;
-      loginButton.textContent = "Login";
-    }
-  });
+    });
+  }
 </script>
 
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" data-cf-beacon="{" version":"2024.11.0","token":"77b7fe954bb64ace95ba24003937ed93","r":1,"spa":2}"=""></script>
