@@ -370,14 +370,6 @@
 				return;
 			}
 
-			// Check if email is verified
-			if (!user.emailVerified) {
-				alert("Please verify your email before using GoodBlox.");
-				await signOut(auth);
-				window.location.href = "https://goodblox.xyz.ci/Login/Default.html";
-				return;
-			}
-
 			currentUser = user;
 			const displayName = user.displayName || user.email.split("@")[0];
 
