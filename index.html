@@ -4806,12 +4806,32 @@ dt {
   const auth = getAuth(app);
   const db = getFirestore(app);
 
-  // Already logged in? → redirect to home
+  // Force local persistence so the session survives browser restarts
+  await setPersistence(auth, browserLocalPersistence);
+
+  // Redirect immediately if already logged in
+  function goHome() {
+    // Try the most common locations used on the site
+    const candidates = [
+      "home.html",
+      "/Login/home.html",
+      "/home.html",
+      new URL("home.html", window.location.href).href
+    ];
+    window.location.replace(candidates[0]);
+  }
+
+  // This fires as soon as Firebase restores the previous session
   onAuthStateChanged(auth, (user) => {
     if (user) {
-      window.location.replace("home.html");
+      goHome();
     }
   });
+
+  // Extra safety: if currentUser is already available
+  if (auth.currentUser) {
+    goHome();
+  }
 
   const form = document.getElementById("goodbloxLoginForm");
   const usernameInput = document.getElementById("goodbloxUsername");
@@ -4820,6 +4840,7 @@ dt {
   const message = document.getElementById("goodbloxLoginMessage");
 
   function showMessage(text, isError = true) {
+    if (!message) return;
     message.textContent = text;
     message.style.display = "block";
     message.style.color = isError ? "#a00000" : "#176b24";
@@ -4831,21 +4852,22 @@ dt {
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
 
-      const username = usernameInput.value.trim();
-      const password = passwordInput.value;
+      const username = (usernameInput?.value || "").trim();
+      const password = passwordInput?.value || "";
 
       if (!username || !password) {
         showMessage("Enter your character name and password.");
         return;
       }
 
-      // GoodBlox usernames are mapped to the Firebase email convention used by this site.
       const email = username.includes("@")
         ? username
         : `${username}@goodblox.local`;
 
-      loginButton.disabled = true;
-      loginButton.textContent = "Logging in...";
+      if (loginButton) {
+        loginButton.disabled = true;
+        loginButton.textContent = "Logging in...";
+      }
       showMessage("Signing in...", false);
 
       try {
@@ -4854,7 +4876,6 @@ dt {
         const credential = await signInWithEmailAndPassword(auth, email, password);
         const signedInUser = credential.user;
 
-        // Store login metadata only. Never store the user's password.
         try {
           await addDoc(collection(db, "loginEvents"), {
             uid: signedInUser.uid,
@@ -4865,10 +4886,9 @@ dt {
           });
         } catch (logError) {
           console.error("Could not save login event:", logError);
-          // still continue to home
         }
 
-        window.location.replace("home.html");
+        goHome();
       } catch (error) {
         console.error("GoodBlox login failed:", error);
         let friendlyMessage = "Login failed. Check your character name and password.";
@@ -4879,12 +4899,16 @@ dt {
           friendlyMessage = "Network error. Check your internet connection and try again.";
         } else if (error.code === "auth/user-disabled") {
           friendlyMessage = "This account has been disabled.";
+        } else if (error.code === "auth/invalid-credential" || error.code === "auth/wrong-password" || error.code === "auth/user-not-found") {
+          friendlyMessage = "Incorrect character name or password.";
         }
 
         showMessage(friendlyMessage);
       } finally {
-        loginButton.disabled = false;
-        loginButton.textContent = "Login";
+        if (loginButton) {
+          loginButton.disabled = false;
+          loginButton.textContent = "Login";
+        }
       }
     });
   }
