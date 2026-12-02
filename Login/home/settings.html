@@ -1,411 +1,483 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>GoodBlox - Home</title>
-    <link rel="Shortcut Icon" type="image/ico" href="https://i.postimg.cc/YCVV0CN7/favicon.jpg">
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>
-        html, body {
-            margin: 0;
-            padding: 0;
-            font: normal 8pt/normal 'Comic Sans MS', Verdana, sans-serif;
-            background: #f8fcff url(https://i.postimg.cc/jSCmR77W/bg-gradient.jpg) repeat-x top;
-            color: #06080a;
-            min-height: 100vh;
-        }
-        #MasterContainer {
-            width: 100%;
-            background: url(https://i.postimg.cc/2SJJySQ0/bg-clouds.jpg) no-repeat center top;
-        }
-        #Container { margin: 0 auto; width: 900px; max-width: 100%; }
-        #Header { margin: 0 auto; width: 900px; max-width: 100%; }
-        #Banner {
-            background-image: url(https://i.postimg.cc/JztvRkkT/goodearly2009.png);
-            background-repeat: no-repeat;
-            background-position: center top;
-            border: solid 1px #000;
-            height: 72px;
-            position: relative;
-            box-sizing: border-box;
-        }
-        #Banner #Logo {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%);
-        }
-        #Banner #Logo img { max-height: 58px; }
-        #Banner #Auth {
-            position: absolute;
-            top: 4px;
-            left: 8px;
-            color: white;
-            font-size: 11px;
-            font-weight: bold;
-        }
-        #Banner #Auth a { color: white; text-decoration: none; }
-        #Banner #Auth a:hover { text-decoration: underline; }
-        #Banner #Currency {
-            position: absolute;
-            top: 8px;
-            right: 10px;
-            background: rgba(255,255,255,0.9);
-            border: 1px solid #000;
-            padding: 4px 10px;
-            font-size: 11px;
-            text-align: left;
-        }
-        #Banner #Currency .robux { color: green; font-weight: bold; }
-        #Banner #Currency .tickets { color: #fbb117; font-weight: bold; }
-        .Navigation {
-            background-color: #6e99c9;
-            border: solid 1px #000;
-            border-top: none;
-            color: #fff;
-            font-family: 'Comic Sans MS', Verdana, sans-serif;
-            font-size: 12pt;
-            line-height: 2em;
-            text-align: center;
-        }
-        .Navigation a {
-            color: white;
-            text-decoration: none;
-            margin: 0 4px;
-            white-space: nowrap;
-        }
-        .Navigation a:hover { text-decoration: underline; }
-        #Body { margin: 15px 0; display: flex; gap: 15px; }
-        #LeftColumn { width: 180px; flex-shrink: 0; }
-        #MainColumn {
-            flex: 1;
-            min-width: 0;
-            background: #eee;
-            border: solid 1px #000;
-            padding: 15px;
-        }
-        .Panel { background: #fff; border: solid 1px #000; margin-bottom: 12px; }
-        .Panel h4 {
-            background: #ccc;
-            border-bottom: solid 1px #000;
-            margin: 0;
-            padding: 5px;
-            text-align: center;
-            font-size: 11pt;
-        }
-        .Panel .Content { padding: 10px; text-align: center; }
-        #AvatarBox img { width: 120px; height: 120px; border: 1px solid #000; object-fit: cover; }
-        #MainColumn h2 { margin-top: 0; font-size: 18pt; }
-        .Feature { display: flex; align-items: flex-start; margin: 12px 0; }
-        .Feature img { width: 48px; height: 48px; margin-right: 12px; }
-        .Feature h3 { margin: 0 0 3px 0; font-size: 12pt; }
-        .Feature p { margin: 0; font-size: 9pt; color: #444; }
-        #AdminBtn {
-            display: none;
-            background: #c00;
-            color: white !important;
-            font-weight: bold;
-            padding: 2px 10px;
-            border-radius: 3px;
-        }
-        #AdminPanel {
-            display: none;
-            background: #fff;
-            border: 2px solid #c00;
-            padding: 20px;
-            margin-top: 20px;
-        }
-        #AdminPanel h2 { color: #c00; margin-top: 0; }
-        #AdminPanel label {
-            display: block;
-            font-weight: bold;
-            margin: 10px 0 4px;
-        }
-        #AdminPanel input, #AdminPanel select, #AdminPanel textarea {
-            width: 100%;
-            padding: 6px;
-            font-size: 12px;
-            border: 1px solid #999;
-            box-sizing: border-box;
-        }
-        #AdminPanel textarea { height: 80px; resize: vertical; }
-        #AdminPanel button {
-            margin-top: 15px;
-            background: #c00;
-            color: white;
-            border: none;
-            padding: 8px 20px;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        #AdminPanel button:hover { background: #a00; }
-        #banMessage {
-            margin-top: 12px;
-            padding: 8px;
-            display: none;
-            font-weight: bold;
-        }
-        #banMessage.success {
-            background: #e5fae5;
-            border: 1px solid #0a0;
-            color: #0a0;
-            display: block;
-        }
-        #banMessage.error {
-            background: #fae5e5;
-            border: 1px solid #c00;
-            color: #c00;
-            display: block;
-        }
-        #Footer {
-            font: normal 8px/normal Verdana, sans-serif;
-            margin-top: 20px;
-            text-align: center;
-            padding-bottom: 20px;
-        }
-        @media (max-width: 700px) {
-            #Body { flex-direction: column; }
-            #LeftColumn { width: 100%; }
-            #Banner #Currency { right: 5px; top: 42px; padding: 2px 5px; font-size: 9px; }
-            #Banner #Auth { font-size: 9px; }
-            .Navigation { font-size: 10pt; padding: 4px; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoodBlox - Account Settings</title>
+<link rel="icon" href="https://i.postimg.cc/YCVV0CN7/favicon.jpg">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font: 10pt Verdana, sans-serif;
+    background: #f8fcff url("https://i.postimg.cc/jSCmR77W/bg-gradient.jpg") repeat-x top;
+    color: #222;
+}
+
+#Container {
+    width: 900px;
+    max-width: 96%;
+    margin: 20px auto;
+}
+
+#Banner {
+    height: 72px;
+    border: 1px solid black;
+    background: url("https://i.postimg.cc/JztvRkkT/goodearly2009.png") center no-repeat;
+    position: relative;
+}
+
+#Logo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+#Logo img { max-height: 58px; }
+
+.Navigation {
+    background: #6e99c9;
+    border: 1px solid black;
+    border-top: 0;
+    text-align: center;
+    font: 12pt/2em "Comic Sans MS", Verdana, sans-serif;
+    color: white;
+}
+
+.Navigation a {
+    color: white;
+    text-decoration: none;
+    margin: 0 4px;
+}
+
+.Navigation a:hover { text-decoration: underline; }
+
+h2 { margin-top: 0; }
+
+.Panel {
+    background: white;
+    border: 1px solid black;
+    margin: 15px 0;
+}
+
+.Panel h3 {
+    background: #ccc;
+    border-bottom: 1px solid black;
+    padding: 9px;
+    margin: 0;
+}
+
+.Content { padding: 15px; }
+
+label {
+    display: block;
+    font-weight: bold;
+    margin: 12px 0 5px;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 9px;
+    border: 1px solid #999;
+    font: inherit;
+}
+
+textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+button {
+    border: 1px solid #333;
+    background: #6e99c9;
+    color: white;
+    padding: 9px 16px;
+    margin-top: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover { background: #527eaf; }
+
+.danger { background: #b90000; }
+.danger:hover { background: #850000; }
+
+.success {
+    color: green;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.error {
+    color: #c00;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.warning {
+    background: #fff3d4;
+    border: 1px solid #d5a500;
+    padding: 12px;
+    margin: 10px 0;
+}
+
+#deleteConfirm {
+    display: none;
+    border: 2px solid #b90000;
+    padding: 15px;
+    margin-top: 15px;
+}
+
+#deactivatedNotice {
+    display: none;
+}
+
+@media(max-width:600px) {
+    #Container { width: 96%; }
+    .Navigation { font-size: 10pt; }
+}
+</style>
 </head>
+
 <body>
-<div id="MasterContainer">
-    <div id="Container">
-        <div id="Header">
-            <div id="Banner">
-                <div id="Auth">
-                    Logged in as: <span id="usernameDisplay">...</span> |
-                    <a href="#" id="logoutBtn">Logout</a>
-                </div>
-                <div id="Logo">
-                    <a href="home.html">
-                        <img src="https://i.postimg.cc/XYhhqYfD/goodblox-logo.png" alt="GoodBlox">
-                    </a>
-                </div>
-                <div id="Currency">
-                    <span class="robux">515 GOODBUX</span><br>
-                    <span class="tickets">1015 Tickets</span>
-                </div>
-            </div>
+<div id="Container">
 
-            <div class="Navigation">
-                <a href="https://goodblox.xyz.ci/User.html">My GoodBlox</a> |
-                <a href="https://goodblox.xyz.ci/Games.html">Games</a> |
-                <a href="https://goodblox.xyz.ci/Catalog.html">Catalog</a> |
-                <a href="https://goodblox.xyz.ci/Browse.html">People</a> |
-                <a href="https://goodblox.xyz.ci/Upgrades/BuildersClub.html">Builders Club</a> |
-                <a href="https://goodblox.xyz.ci/Forum/Default.html">Forum</a> |
-                <a href="#" title="News">News</a> |
-                <a href="#" id="NewsFeed" title="RSS Feed" aria-label="RSS Feed">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="white" style="vertical-align:middle" aria-hidden="true">
-                        <circle cx="5" cy="19" r="2"></circle>
-                        <path d="M3 10a11 11 0 0 1 11 11h3A14 14 0 0 0 3 7z"></path>
-                        <path d="M3 3a18 18 0 0 1 18 18h3A21 21 0 0 0 3 0z"></path>
-                    </svg>
-                </a> |
-                <a href="#" title="Help">Help</a> |
-                <a href="home/settings.html">Settings</a>
-                <span id="AdminBtn">
-                    | <a href="#" onclick="showAdmin(); return false;" style="color:#ff0;font-weight:bold;">Admin</a>
-                </span>
-            </div>
-        </div>
-
-        <div id="Body">
-            <div id="LeftColumn">
-                <div class="Panel" id="AvatarBox">
-                    <h4>Logged In</h4>
-                    <div class="Content">
-                        <img src="https://i.postimg.cc/Sx55Rx6Z/figure1.png" alt="Avatar" id="avatarImg">
-                        <div id="displayName" style="margin-top:8px;font-weight:bold;"></div>
-                    </div>
-                </div>
-                <div class="Panel">
-                    <h4>GoodBlox News</h4>
-                    <div class="Content" style="text-align:left;font-size:9pt;">
-                        <p><a href="#">GoodBlox news added</a></p>
-                        <p><a href="#">Hats Added!</a></p>
-                        <p><a href="#">24/7 Servers soon.</a></p>
-                    </div>
-                </div>
-            </div>
-
-            <div id="MainColumn">
-                <h2>GoodBlox Virtual Playworld</h2>
-                <p style="font-weight:bold;color:#333;">GoodBlox is Free!</p>
-
-                <div class="Feature">
-                    <img src="https://i.postimg.cc/hP2NFrf8/bullet1.png" alt="">
-                    <div>
-                        <h3>Build your personal Place</h3>
-                        <p>Create buildings, vehicles, scenery, and traps with thousands of virtual bricks.</p>
-                    </div>
-                </div>
-                <div class="Feature">
-                    <img src="https://i.postimg.cc/g2rQGZZ7/bullet2.png" alt="">
-                    <div>
-                        <h3>Meet new friends online</h3>
-                        <p>Visit your friend's place, chat in 3D, and build together.</p>
-                    </div>
-                </div>
-                <div class="Feature">
-                    <img src="https://i.postimg.cc/K8VVj87y/bullet3.png" alt="">
-                    <div>
-                        <h3>Battle in the Brick Arenas</h3>
-                        <p>Play with the slingshot, rocket, or other brick battle tools. Be careful not to get "bloxxed".</p>
-                    </div>
-                </div>
-
-                <!-- Admin Panel -->
-                <div id="AdminPanel">
-                    <h2>Admin Panel – Ban User</h2>
-                    <p>Only the user <strong>GoodBlox</strong> can access this.</p>
-
-                    <label for="banUsername">Username to Ban:</label>
-                    <input type="text" id="banUsername" placeholder="Enter exact Character Name">
-
-                    <label for="banDuration">Ban Duration:</label>
-                    <select id="banDuration">
-                        <option value="1">1 Day</option>
-                        <option value="3">3 Days</option>
-                        <option value="7">7 Days</option>
-                        <option value="14">14 Days</option>
-                        <option value="30">30 Days</option>
-                        <option value="90">90 Days</option>
-                        <option value="180">180 Days</option>
-                        <option value="365">365 Days</option>
-                        <option value="900">900 Days</option>
-                        <option value="termination">Termination (Permanent)</option>
-                    </select>
-
-                    <label for="banReason">Reason for Ban:</label>
-                    <textarea id="banReason" placeholder="Enter the reason for this ban..."></textarea>
-
-                    <button type="button" onclick="banUser()">Ban User</button>
-                    <div id="banMessage"></div>
-                </div>
-            </div>
-        </div>
-
-        <div id="Footer">
-            <hr>
-            <p>GoodBlox ©2009 – Based off of January 2009</p>
+    <div id="Banner">
+        <div id="Logo">
+            <a href="../home.html">
+                <img src="https://i.postimg.cc/XYhhqYfD/goodblox-logo.png" alt="GoodBlox">
+            </a>
         </div>
     </div>
+
+    <div class="Navigation">
+        <a href="../User.html">My GoodBlox</a> |
+        <a href="../Games.html">Games</a> |
+        <a href="../Catalog.html">Catalog</a> |
+        <a href="../Browse.html">People</a> |
+        <a href="../Upgrades/BuildersClub.html">Builders Club</a> |
+        <a href="../Forum/Default.html">Forum</a> |
+        <a href="../home.html">Home</a>
+    </div>
+
+    <h2>Account Settings</h2>
+
+    <div id="deactivatedNotice" class="warning">
+        Your account is currently deactivated. Your profile is hidden.
+        Reactivate your account to use GoodBlox again.
+        <br>
+        <button id="reactivateBtn">Reactivate Account</button>
+    </div>
+
+    <div class="Panel">
+        <h3>Profile Information</h3>
+        <div class="Content">
+            <label>Username</label>
+            <input id="username" disabled>
+
+            <label>Email Address</label>
+            <input id="email" disabled>
+
+            <label>Profile Bio</label>
+            <textarea id="bio" maxlength="500" placeholder="Tell people about yourself..."></textarea>
+
+            <button id="saveProfile">Save Profile</button>
+            <div id="profileMessage"></div>
+        </div>
+    </div>
+
+    <div class="Panel">
+        <h3>Change Password</h3>
+        <div class="Content">
+            <label>Current Password</label>
+            <input id="currentPassword" type="password" autocomplete="current-password">
+
+            <label>New Password</label>
+            <input id="newPassword" type="password" autocomplete="new-password">
+
+            <label>Confirm New Password</label>
+            <input id="confirmPassword" type="password" autocomplete="new-password">
+
+            <button id="changePassword">Change Password</button>
+            <div id="passwordMessage"></div>
+        </div>
+    </div>
+
+    <div class="Panel">
+        <h3>Deactivate Account</h3>
+        <div class="Content">
+            <p>
+                Deactivating your account hides your profile from other users.
+                You won't be able to use your account until you reactivate it.
+                Your data will not be deleted.
+            </p>
+            <button class="danger" id="deactivateBtn">Deactivate My Account</button>
+            <div id="deactivateMessage"></div>
+        </div>
+    </div>
+
+    <div class="Panel">
+        <h3>Delete Account</h3>
+        <div class="Content">
+            <div class="warning">
+                <strong>Warning:</strong> Account deletion is permanent.
+                Your profile and account data will be removed.
+            </div>
+
+            <button class="danger" id="showDeleteConfirm">Delete My Account</button>
+
+            <div id="deleteConfirm">
+                <h3>Are you absolutely sure?</h3>
+                <p>This action cannot be undone.</p>
+
+                <label>Enter your password to confirm</label>
+                <input id="deletePassword" type="password" autocomplete="current-password">
+
+                <button class="danger" id="confirmDelete">Confirm Permanent Deletion</button>
+                <button id="cancelDelete">Cancel</button>
+
+                <div id="deleteMessage"></div>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-    import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 
-    const firebaseConfig = {
-        apiKey: "AIzaSyASPTQnqzLceSVjwJcJnQ6b7xglcTMf9v4",
-        authDomain: "goodblox-7f743.firebaseapp.com",
-        projectId: "goodblox-7f743",
-        storageBucket: "goodblox-7f743.firebasestorage.app",
-        messagingSenderId: "169203662686",
-        appId: "1:169203662686:web:652be6d99dcc89cfc299cf",
-        measurementId: "G-3TBS3REELE"
-    };
+import {
+    getAuth,
+    onAuthStateChanged,
+    EmailAuthProvider,
+    reauthenticateWithCredential,
+    updatePassword,
+    signOut
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
+import {
+    getFirestore,
+    doc,
+    getDoc,
+    updateDoc
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-    let currentUser = null;
+const firebaseConfig = {
+    apiKey: "AIzaSyASPTQnqzLceSVjwJcJnQ6b7xglcTMf9v4",
+    authDomain: "goodblox-7f743.firebaseapp.com",
+    projectId: "goodblox-7f743",
+    storageBucket: "goodblox-7f743.firebasestorage.app",
+    messagingSenderId: "169203662686",
+    appId: "1:169203662686:web:652be6d99dcc89cfc299cf",
+    measurementId: "G-3TBS3REELE"
+};
 
-    onAuthStateChanged(auth, async (user) => {
-        if (!user) {
-            window.location.href = "https://goodblox.xyz.ci/Login/Default.html";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let accountData = null;
+
+const $ = id => document.getElementById(id);
+
+function message(id, text, type) {
+    $(id).textContent = text;
+    $(id).className = type;
+}
+
+onAuthStateChanged(auth, async user => {
+    if (!user) {
+        location.href = "https://goodblox.xyz.ci/Login/Default.html";
+        return;
+    }
+
+    currentUser = user;
+
+    try {
+        const snapshot = await getDoc(doc(db, "users", user.uid));
+
+        if (!snapshot.exists()) {
+            message("profileMessage", "Your profile could not be found.", "error");
             return;
         }
 
-        currentUser = user;
-        const displayName = user.displayName || (user.email ? user.email.split("@")[0] : "Player");
+        accountData = snapshot.data();
 
-        document.getElementById("usernameDisplay").textContent = displayName;
-        document.getElementById("displayName").textContent = displayName;
+        $("username").value = user.displayName || accountData.username || "";
+        $("email").value = user.email || "";
+        $("bio").value = accountData.bio || "";
 
-        if (displayName === "GoodBlox") {
-            document.getElementById("AdminBtn").style.display = "inline";
+        if (accountData.deactivated === true) {
+            $("deactivatedNotice").style.display = "block";
+            document.querySelectorAll(".Panel").forEach(panel => {
+                panel.style.display = "none";
+            });
         }
-    });
+    } catch (error) {
+        message("profileMessage", error.message, "error");
+    }
+});
 
-    document.getElementById("logoutBtn").addEventListener("click", async (event) => {
-        event.preventDefault();
-        try {
-            await signOut(auth);
-            window.location.href = "https://goodblox.xyz.ci/Login/Default.html";
-        } catch (error) {
-            console.error("Logout failed:", error);
-            alert("Could not log out. Please try again.");
-        }
-    });
+// Save profile bio
+$("saveProfile").addEventListener("click", async () => {
+    if (!currentUser) return;
 
-    window.showAdmin = function() {
-        document.getElementById("AdminPanel").style.display = "block";
-        document.getElementById("AdminPanel").scrollIntoView({ behavior: "smooth" });
-    };
+    const bio = $("bio").value.trim();
 
-    window.banUser = async function() {
-        if (!currentUser || currentUser.displayName !== "GoodBlox") {
-            alert("You do not have permission to ban users.");
-            return;
-        }
+    try {
+        await updateDoc(doc(db, "users", currentUser.uid), {
+            bio: bio
+        });
 
-        const username = document.getElementById("banUsername").value.trim();
-        const duration = document.getElementById("banDuration").value;
-        const reason = document.getElementById("banReason").value.trim();
-        const msg = document.getElementById("banMessage");
+        message("profileMessage", "Profile updated successfully!", "success");
+    } catch (error) {
+        message("profileMessage", error.message, "error");
+    }
+});
 
-        msg.className = "";
-        msg.style.display = "none";
+// Change password
+$("changePassword").addEventListener("click", async () => {
+    const currentPassword = $("currentPassword").value;
+    const newPassword = $("newPassword").value;
+    const confirmPassword = $("confirmPassword").value;
 
-        if (!username) {
-            msg.textContent = "Please enter a username.";
-            msg.className = "error";
-            return;
-        }
-        if (!reason) {
-            msg.textContent = "You must provide a reason for the ban.";
-            msg.className = "error";
-            return;
-        }
+    if (!currentUser) return;
 
-        try {
-            const banData = {
-                bannedBy: "GoodBlox",
-                reason,
-                bannedAt: serverTimestamp(),
-                duration,
-                isPermanent: duration === "termination"
-            };
+    if (!currentPassword || !newPassword) {
+        message("passwordMessage", "Complete all password fields.", "error");
+        return;
+    }
 
-            if (duration !== "termination") {
-                const days = Number.parseInt(duration, 10);
-                const unbanDate = new Date();
-                unbanDate.setDate(unbanDate.getDate() + days);
-                banData.unbanAt = unbanDate;
+    if (newPassword.length < 8) {
+        message("passwordMessage", "Your new password must be at least 8 characters.", "error");
+        return;
+    }
+
+    if (newPassword !== confirmPassword) {
+        message("passwordMessage", "Passwords do not match.", "error");
+        return;
+    }
+
+    try {
+        const credential = EmailAuthProvider.credential(
+            currentUser.email,
+            currentPassword
+        );
+
+        await reauthenticateWithCredential(currentUser, credential);
+        await updatePassword(currentUser, newPassword);
+
+        $("currentPassword").value = "";
+        $("newPassword").value = "";
+        $("confirmPassword").value = "";
+
+        message("passwordMessage", "Password changed successfully!", "success");
+    } catch (error) {
+        message("passwordMessage", error.message, "error");
+    }
+});
+
+// Deactivate account
+$("deactivateBtn").addEventListener("click", async () => {
+    if (!currentUser) return;
+
+    if (!confirm("Are you sure you want to deactivate your account?")) return;
+
+    try {
+        const response = await fetch("/api/account/deactivate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ uid: currentUser.uid })
+        });
+
+        if (!response.ok) throw new Error("Could not deactivate account.");
+
+        await signOut(auth);
+        location.href = "https://goodblox.xyz.ci/Login/Default.html";
+    } catch (error) {
+        message("deactivateMessage", error.message, "error");
+    }
+});
+
+// Reactivate account
+$("reactivateBtn").addEventListener("click", async () => {
+    if (!currentUser) return;
+
+    try {
+        const response = await fetch("/api/account/reactivate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ uid: currentUser.uid })
+        });
+
+        if (!response.ok) throw new Error("Could not reactivate account.");
+
+        location.reload();
+    } catch (error) {
+        alert(error.message);
+    }
+});
+
+// Delete account confirmation
+$("showDeleteConfirm").addEventListener("click", () => {
+    $("deleteConfirm").style.display = "block";
+});
+
+$("cancelDelete").addEventListener("click", () => {
+    $("deleteConfirm").style.display = "none";
+    $("deletePassword").value = "";
+});
+
+// Permanent deletion
+$("confirmDelete").addEventListener("click", async () => {
+    if (!currentUser) return;
+
+    const password = $("deletePassword").value;
+
+    if (!password) {
+        message("deleteMessage", "Enter your password first.", "error");
+        return;
+    }
+
+    if (!confirm("FINAL WARNING: Permanently delete your GoodBlox account?")) return;
+
+    try {
+        const credential = EmailAuthProvider.credential(
+            currentUser.email,
+            password
+        );
+
+        await reauthenticateWithCredential(currentUser, credential);
+
+        const idToken = await currentUser.getIdToken(true);
+
+        const response = await fetch("/api/account/delete", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + idToken
             }
+        });
 
-            await setDoc(doc(db, "bans", username), banData);
+        const result = await response.json();
 
-            msg.textContent = `Successfully banned "${username}" (${duration === "termination" ? "Terminated" : duration + " days"}). Reason: ${reason}`;
-            msg.className = "success";
-            document.getElementById("banUsername").value = "";
-            document.getElementById("banReason").value = "";
-        } catch (error) {
-            console.error(error);
-            msg.textContent = "Failed to ban user: " + error.message;
-            msg.className = "error";
+        if (!response.ok) {
+            throw new Error(result.error || "Account deletion failed.");
         }
-    };
+
+        await signOut(auth);
+
+        alert("Your GoodBlox account has been permanently deleted.");
+        location.href = "https://goodblox.xyz.ci/";
+    } catch (error) {
+        message("deleteMessage", error.message, "error");
+    }
+});
 </script>
+
 </body>
 </html>
