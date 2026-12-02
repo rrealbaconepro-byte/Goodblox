@@ -12,8 +12,6 @@ const app = express();
 const PORT = process.env.PORT || 10000;
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-
-// Set STATE_FILE to a path on a Render persistent disk if desired.
 const STATE_FILE = process.env.STATE_FILE ||
   path.join(__dirname, "maintenance-state.json");
 
@@ -29,46 +27,50 @@ app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 app.use(express.json({ limit: "10kb" }));
 
 // ----------------------------
-// Firebase Admin + Gmail setup
+// Firebase Admin setup
 // ----------------------------
 
 let firebaseReady = false;
 
 try {
   if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
-    throw new Error("FIREBASE_SERVICE_ACCOUNT is not configured.");
+    throw new Error("FIREBASE_SERVICE_ACCOUNT is missing.");
   }
 
-  const serviceAccount = JSON.parse(
-    process.env.FIREBASE_SERVICE_ACCOUNT
-  );
+  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
 
   admin.initializeApp({
     credential: admin.credential.cert(serviceAccount)
   });
 
   firebaseReady = true;
-  console.log("Firebase Admin connected.");
+  console.log("Firebase Admin initialized.");
 } catch (error) {
-  console.error("Firebase Admin is not ready:", error.message);
+  console.error("Firebase Admin setup failed:", error.message);
 }
 
-const gmailReady = Boolean(
-  process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD
-);
+// ----------------------------
+// Gmail SMTP setup
+// ----------------------------
 
-const mailer = gmailReady
-  ? nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: process.env.GMAIL_USER,
-        pass: process.env.GMAIL_APP_PASSWORD
-      }
-    })
-  : null;
+let mailer = null;
 
-// Basic per-account cooldown for verification email requests.
-const verificationCooldown = new Map();
+if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+  mailer = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.GMAIL_USER,
+      // Google App Passwords are sometimes displayed with spaces.
+      pass: process.env.GMAIL_APP_PASSWORD.replace(/\s/g, "")
+    }
+  });
+
+  mailer.verify()
+    .then(() => console.log("Gmail SMTP connection ready."))
+    .catch(error => console.error("Gmail SMTP connection failed:", error.message));
+} else {
+  console.error("GMAIL_USER or GMAIL_APP_PASSWORD is missing.");
+}
 
 // ----------------------------
 // Maintenance state
@@ -98,7 +100,7 @@ function saveMaintenanceState() {
 }
 
 // ----------------------------
-// Security
+// Security helpers
 // ----------------------------
 
 let csrfToken = crypto.randomBytes(32).toString("hex");
@@ -126,11 +128,7 @@ function requireAdmin(req, res, next) {
   const [scheme, encoded] = header.split(" ");
 
   if (scheme !== "Basic" || !encoded) {
-    res.setHeader(
-      "WWW-Authenticate",
-      'Basic realm="GoodBlox Admin"'
-    );
-
+    res.setHeader("WWW-Authenticate", 'Basic realm="GoodBlox Admin"');
     return res.status(401).send("Administrator authentication required.");
   }
 
@@ -167,26 +165,17 @@ function requireAdmin(req, res, next) {
 
 function adminPage(message = "") {
   const action = siteDisabled ? "enable" : "disable";
-
-  const button = siteDisabled
-    ? "Enable website"
-    : "Disable website";
-
-  const status = siteDisabled
-    ? "DISABLED"
-    : "ENABLED";
+  const button = siteDisabled ? "Enable website" : "Disable website";
+  const status = siteDisabled ? "DISABLED" : "ENABLED";
 
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
   <title>GoodBlox Administration</title>
-
   <style>
     * { box-sizing: border-box; }
-
     body {
       font-family: Arial, sans-serif;
       background: #10131b;
@@ -197,7 +186,6 @@ function adminPage(message = "") {
       place-items: center;
       padding: 20px;
     }
-
     main {
       width: 100%;
       max-width: 460px;
@@ -206,9 +194,7 @@ function adminPage(message = "") {
       border-radius: 14px;
       box-shadow: 0 15px 50px #0005;
     }
-
     h1 { margin-top: 0; }
-
     .status {
       padding: 14px;
       background: #292f40;
@@ -216,7 +202,6 @@ function adminPage(message = "") {
       margin: 22px 0;
       font-weight: bold;
     }
-
     button {
       width: 100%;
       padding: 15px;
@@ -228,35 +213,19 @@ function adminPage(message = "") {
       font-weight: bold;
       cursor: pointer;
     }
-
     button:hover { filter: brightness(1.12); }
-
     .message { color: #b8caff; }
   </style>
 </head>
-
 <body>
   <main>
     <h1>GoodBlox Admin</h1>
-
     <p>Website maintenance controls</p>
-
-    <div class="status">
-      Website status: ${status}
-    </div>
-
+    <div class="status">Website status: ${status}</div>
     ${message ? `<p class="message">${message}</p>` : ""}
-
     <form method="POST" action="/admin/${action}">
-      <input
-        type="hidden"
-        name="csrf"
-        value="${csrfToken}"
-      >
-
-      <button type="submit">
-        ${button}
-      </button>
+      <input type="hidden" name="csrf" value="${csrfToken}">
+      <button type="submit">${button}</button>
     </form>
   </main>
 </body>
@@ -267,10 +236,6 @@ app.get("/admin", requireAdmin, (req, res) => {
   res.type("html").send(adminPage());
 });
 
-// ----------------------------
-// Disable website
-// ----------------------------
-
 app.post("/admin/disable", requireAdmin, (req, res) => {
   if (!safeEqual(req.body.csrf || "", csrfToken)) {
     return res.status(403).send("Invalid security token.");
@@ -278,15 +243,9 @@ app.post("/admin/disable", requireAdmin, (req, res) => {
 
   siteDisabled = true;
   saveMaintenanceState();
-
   csrfToken = crypto.randomBytes(32).toString("hex");
-
   res.redirect(303, "/admin");
 });
-
-// ----------------------------
-// Enable website
-// ----------------------------
 
 app.post("/admin/enable", requireAdmin, (req, res) => {
   if (!safeEqual(req.body.csrf || "", csrfToken)) {
@@ -295,50 +254,45 @@ app.post("/admin/enable", requireAdmin, (req, res) => {
 
   siteDisabled = false;
   saveMaintenanceState();
-
   csrfToken = crypto.randomBytes(32).toString("hex");
-
   res.redirect(303, "/admin");
 });
 
-// ----------------------------
-// Public website maintenance
-// ----------------------------
-
-// This must stay AFTER all admin routes and BEFORE public API/static routes.
+// Maintenance middleware must stay after admin routes.
 app.use((req, res, next) => {
   if (siteDisabled) {
     res.setHeader("Cache-Control", "no-store");
     return res.status(503).type("html").send(maintenancePage);
   }
-
   next();
 });
 
 // ----------------------------
-// Firebase email verification
+// Firebase email verification endpoint
 // ----------------------------
+
+const verificationCooldown = new Map();
 
 app.post("/api/send-verification", async (req, res) => {
   try {
-    if (!firebaseReady || !gmailReady || !mailer) {
+    if (!firebaseReady || !mailer) {
       return res.status(503).json({
-        error: "Email verification is not configured on the server."
+        error: "Email service is not configured on the server."
       });
     }
 
     const authorization = req.headers.authorization || "";
     const idToken = authorization.startsWith("Bearer ")
-      ? authorization.slice(7)
+      ? authorization.slice(7).trim()
       : "";
 
     if (!idToken) {
       return res.status(401).json({
-        error: "Authentication required."
+        error: "Your signup session is missing. Please try signing up again."
       });
     }
 
-    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    const decoded = await admin.auth().verifyIdToken(idToken);
     const user = await admin.auth().getUser(decoded.uid);
 
     if (!user.email || user.email.endsWith("@goodblox.local")) {
@@ -350,15 +304,16 @@ app.post("/api/send-verification", async (req, res) => {
     if (user.emailVerified) {
       return res.json({
         success: true,
-        message: "Your email is already verified."
+        message: "This email address is already verified."
       });
     }
 
+    const now = Date.now();
     const lastSent = verificationCooldown.get(user.uid) || 0;
 
-    if (Date.now() - lastSent < 60000) {
+    if (now - lastSent < 60000) {
       return res.status(429).json({
-        error: "Please wait one minute before requesting another email."
+        error: "Please wait one minute before requesting another verification email."
       });
     }
 
@@ -377,24 +332,21 @@ app.post("/api/send-verification", async (req, res) => {
         verificationLink +
         "\n\nIf you did not create this account, you can ignore this email.",
       html: `
-        <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222">
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px;color:#222">
           <h2>Welcome to GoodBlox!</h2>
-          <p>Please verify your email address to finish setting up your account.</p>
-          <p>
+          <p>Click the button below to verify your email address.</p>
+          <p style="margin:28px 0">
             <a href="${verificationLink}"
-               style="display:inline-block;background:#f5cd2f;padding:12px 20px;
-               color:#000;text-decoration:none;font-weight:bold;border:1px solid #333">
+               style="display:inline-block;background:#f5cd2f;color:#000;padding:13px 22px;text-decoration:none;font-weight:bold;border:1px solid #333">
               Verify my email
             </a>
           </p>
-          <p>If the button does not work, copy and paste this link into your browser:</p>
-          <p style="word-break:break-all">${verificationLink}</p>
-          <p>If you did not create this account, ignore this email.</p>
+          <p>If you did not create this account, you can ignore this email.</p>
         </div>
       `
     });
 
-    verificationCooldown.set(user.uid, Date.now());
+    verificationCooldown.set(user.uid, now);
 
     return res.json({
       success: true,
@@ -402,9 +354,8 @@ app.post("/api/send-verification", async (req, res) => {
     });
   } catch (error) {
     console.error("Verification email error:", error);
-
     return res.status(500).json({
-      error: "Could not send the verification email. Please try again later."
+      error: "Could not send the verification email. Check the Render logs."
     });
   }
 });
@@ -419,6 +370,7 @@ app.use((req, res, next) => {
     "/.env",
     "/node_modules",
     "/server.js",
+    "/Server.js",
     "/maintenance-state.json",
     "/package.json",
     "/package-lock.json"
@@ -434,7 +386,7 @@ app.use((req, res, next) => {
 });
 
 // ----------------------------
-// Serve existing website
+// Serve website files
 // ----------------------------
 
 const publicDir = fs.existsSync(path.join(__dirname, "public"))
@@ -461,6 +413,5 @@ app.use((req, res) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log("GoodBlox server started on port " + PORT);
-  console.log("Website status: " +
-    (siteDisabled ? "DISABLED" : "ENABLED"));
+  console.log("Website status: " + (siteDisabled ? "DISABLED" : "ENABLED"));
 });
