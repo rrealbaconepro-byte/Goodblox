@@ -4690,4 +4690,65 @@ dt {
 			</div>
 		</div>
 <script data-cfasync="false" src="js/email-decode.min.js"></script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" data-cf-beacon="{" version":"2024.11.0","token":"77b7fe954bb64ace95ba24003937ed93","r":1,"spa":2}"=""></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6347cb53e928477',t:'MTc5NjE1MzIyNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6347cb53e928477',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><iframe height="1" width="1" style="position: absolute; top: 0px; left: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; visibility: hidden;"></iframe></body></html>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6347cb53e928477',t:'MTc5NjE1MzIyNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6347cb53e928477',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><iframe height="1" width="1" style="position: absolute; top: 0px; left: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; visibility: hidden;"></iframe>
+<script type="module">
+	import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+	import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+	import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js";
+
+	const firebaseConfig = {
+		apiKey: "AIzaSyASPTQnqzLceSVjwJcJnQ6b7xglcTMf9v4",
+		authDomain: "goodblox-7f743.firebaseapp.com",
+		projectId: "goodblox-7f743",
+		storageBucket: "goodblox-7f743.firebasestorage.app",
+		messagingSenderId: "169203662686",
+		appId: "1:169203662686:web:652be6d99dcc89cfc299cf",
+		measurementId: "G-3TBS3REELE"
+	};
+
+	const app = initializeApp(firebaseConfig);
+	const analytics = getAnalytics(app);
+	const auth = getAuth(app);
+
+	// Intercept the login form
+	document.addEventListener("DOMContentLoaded", function() {
+		const form = document.querySelector("form.AspNet-Login");
+		if (form) {
+			form.addEventListener("submit", async function(e) {
+				e.preventDefault();
+
+				const username = document.getElementById("UserName").value.trim();
+				const password = document.getElementById("Password").value;
+
+				if (!username || !password) {
+					alert("Please enter both username and password.");
+					return;
+				}
+
+				// We use email for Firebase Auth. 
+				// If the user typed a character name, we treat it as the email local-part or require full email.
+				// For simplicity we assume the user enters their email in the User Name field.
+				const email = username.includes("@") ? username : username + "@goodblox.local";
+
+				try {
+					const userCredential = await signInWithEmailAndPassword(auth, email, password);
+					// Success - redirect to home / user page
+					window.location.href = "https://goodblox.xyz.ci/User.html";
+				} catch (error) {
+					console.error(error);
+					let msg = "Login failed. ";
+					if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
+						msg += "Incorrect username or password.";
+					} else if (error.code === "auth/too-many-requests") {
+						msg += "Too many attempts. Please try again later.";
+					} else {
+						msg += error.message;
+					}
+					alert(msg);
+				}
+			});
+		}
+	});
+</script>
+
+</body></html>
