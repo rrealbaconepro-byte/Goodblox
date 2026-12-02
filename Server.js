@@ -1,10 +1,11 @@
-
 const express = require("express");
 const helmet = require("helmet");
 const compression = require("compression");
 const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
+const admin = require("firebase-admin");
+const nodemailer = require("nodemailer");
 
 const app = express();
 
@@ -25,6 +26,49 @@ app.disable("x-powered-by");
 app.use(compression());
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.urlencoded({ extended: false, limit: "10kb" }));
+app.use(express.json({ limit: "10kb" }));
+
+// ----------------------------
+// Firebase Admin + Gmail setup
+// ----------------------------
+
+let firebaseReady = false;
+
+try {
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+    throw new Error("FIREBASE_SERVICE_ACCOUNT is not configured.");
+  }
+
+  const serviceAccount = JSON.parse(
+    process.env.FIREBASE_SERVICE_ACCOUNT
+  );
+
+  admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount)
+  });
+
+  firebaseReady = true;
+  console.log("Firebase Admin connected.");
+} catch (error) {
+  console.error("Firebase Admin is not ready:", error.message);
+}
+
+const gmailReady = Boolean(
+  process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD
+);
+
+const mailer = gmailReady
+  ? nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: process.env.GMAIL_USER,
+        pass: process.env.GMAIL_APP_PASSWORD
+      }
+    })
+  : null;
+
+// Basic per-account cooldown for verification email requests.
+const verificationCooldown = new Map();
 
 // ----------------------------
 // Maintenance state
@@ -261,7 +305,7 @@ app.post("/admin/enable", requireAdmin, (req, res) => {
 // Public website maintenance
 // ----------------------------
 
-// This must stay AFTER all admin routes.
+// This must stay AFTER all admin routes and BEFORE public API/static routes.
 app.use((req, res, next) => {
   if (siteDisabled) {
     res.setHeader("Cache-Control", "no-store");
@@ -269,6 +313,100 @@ app.use((req, res, next) => {
   }
 
   next();
+});
+
+// ----------------------------
+// Firebase email verification
+// ----------------------------
+
+app.post("/api/send-verification", async (req, res) => {
+  try {
+    if (!firebaseReady || !gmailReady || !mailer) {
+      return res.status(503).json({
+        error: "Email verification is not configured on the server."
+      });
+    }
+
+    const authorization = req.headers.authorization || "";
+    const idToken = authorization.startsWith("Bearer ")
+      ? authorization.slice(7)
+      : "";
+
+    if (!idToken) {
+      return res.status(401).json({
+        error: "Authentication required."
+      });
+    }
+
+    const decoded = await admin.auth().verifyIdToken(idToken, true);
+    const user = await admin.auth().getUser(decoded.uid);
+
+    if (!user.email || user.email.endsWith("@goodblox.local")) {
+      return res.status(400).json({
+        error: "A real email address is required."
+      });
+    }
+
+    if (user.emailVerified) {
+      return res.json({
+        success: true,
+        message: "Your email is already verified."
+      });
+    }
+
+    const lastSent = verificationCooldown.get(user.uid) || 0;
+
+    if (Date.now() - lastSent < 60000) {
+      return res.status(429).json({
+        error: "Please wait one minute before requesting another email."
+      });
+    }
+
+    const verificationLink =
+      await admin.auth().generateEmailVerificationLink(user.email, {
+        url: "https://goodblox.xyz.ci/Login/Default.html"
+      });
+
+    await mailer.sendMail({
+      from: `"GoodBlox" <${process.env.GMAIL_USER}>`,
+      to: user.email,
+      subject: "Verify your GoodBlox account",
+      text:
+        "Welcome to GoodBlox!\n\n" +
+        "Click this link to verify your email address:\n\n" +
+        verificationLink +
+        "\n\nIf you did not create this account, you can ignore this email.",
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222">
+          <h2>Welcome to GoodBlox!</h2>
+          <p>Please verify your email address to finish setting up your account.</p>
+          <p>
+            <a href="${verificationLink}"
+               style="display:inline-block;background:#f5cd2f;padding:12px 20px;
+               color:#000;text-decoration:none;font-weight:bold;border:1px solid #333">
+              Verify my email
+            </a>
+          </p>
+          <p>If the button does not work, copy and paste this link into your browser:</p>
+          <p style="word-break:break-all">${verificationLink}</p>
+          <p>If you did not create this account, ignore this email.</p>
+        </div>
+      `
+    });
+
+    verificationCooldown.set(user.uid, Date.now());
+
+    return res.json({
+      success: true,
+      message: "Verification email sent."
+    });
+  } catch (error) {
+    console.error("Verification email error:", error);
+
+    return res.status(500).json({
+      error: "Could not send the verification email. Please try again later."
+    });
+  }
 });
 
 // ----------------------------
@@ -307,7 +445,10 @@ app.use(express.static(publicDir, {
   index: ["index.html"],
   dotfiles: "deny",
   etag: true,
-  maxAge: "1h"
+  maxAge: 0,
+  setHeaders: (res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  }
 }));
 
 app.use((req, res) => {
