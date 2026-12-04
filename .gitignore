@@ -1,0 +1,10 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# System files
+.DS_Store
+Thumbs.db
