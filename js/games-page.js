@@ -160,8 +160,28 @@ async function launchGame(game) {
   }
 }
 
-document.getElementById("ChangeCharacter")?.addEventListener("click", () => {
-  location.href = currentUser ? "/Character.html" : "/Login/Default.html?returnUrl=%2FCharacter.html";
+document.getElementById("ChangeCharacter")?.addEventListener("click", async () => {
+  const button = document.getElementById("ChangeCharacter");
+  if (button) { button.disabled = true; button.textContent = "Opening character editor…"; }
+  try {
+    if (currentUser) {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`${GAME_API}/api/auth/session`, {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not prepare your game session.");
+    }
+    location.href = `${GAME_CLIENT}?avatar=1`;
+  } catch (error) {
+    const status = document.getElementById("gamesStatus");
+    if (status) status.textContent = error.message;
+    if (button) { button.disabled = false; button.textContent = "Change Character"; }
+  }
 });
 
 loadGames();
