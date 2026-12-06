@@ -50,6 +50,12 @@ a{text-decoration:none}a:hover{text-decoration:underline}
 #OwnerEditor label{display:block;margin:8px 0;font-weight:bold}
 #OwnerEditor input,#OwnerEditor textarea{display:block;width:100%;box-sizing:border-box;padding:7px;margin-top:4px}
 #OwnerEditor textarea{min-height:65px}
+#OwnerEditor select{display:block;width:100%;padding:7px;margin-top:4px}
+.ServerPlayers{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ServerPlayer{display:inline-flex;align-items:center;gap:4px;background:#f4f6f8;border:1px solid #d1d6dc;padding:3px 6px;font-size:11px}
+.ServerAvatar{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:16px;height:20px}
+.ServerAvatarHead{width:9px;height:8px;border:1px solid #555}
+.ServerAvatarBody{width:12px;height:10px;border:1px solid #555}
 #OwnerEditor button{padding:7px 12px;margin:4px 4px 4px 0}
 #Footer{font:normal 8px Verdana,sans-serif;margin:8px 0 10px;width:100%;text-align:center}
 .Legalese{font-size:7pt}
@@ -102,6 +108,8 @@ a{text-decoration:none}a:hover{text-decoration:underline}
           <label>Game name<input id="EditTitle" maxlength="60"></label>
           <label>Description<textarea id="EditDescription" maxlength="500"></textarea></label>
           <label>Thumbnail<input id="EditThumbnail" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <label>Replace game file<input id="EditGameFile" type="file" accept=".rbxlx,.xml"></label>
+          <label>Visibility<select id="EditVisibility"><option value="public">Public</option><option value="private">Private</option></select></label>
           <button id="SaveGame" type="button">Save changes</button>
           <button id="ShutdownServers" type="button">Shut down this game's servers</button>
           <div id="OwnerStatus" role="status"></div>
@@ -119,134 +127,5 @@ Use of this site signifies your acceptance of the <a href="/info/TermsOfService.
 Based off of January 2009</p></footer>
 </div></div>
 
-<script>
-(function(){
-"use strict";
-const API="https://play.goodblox.xyz.ci";
-const CLIENT="https://play.goodblox.xyz.ci/web/";
-const id=new URLSearchParams(location.search).get("id");
-const $=id=>document.getElementById(id);
-let game=null,account=null,servers=[];
-function status(text){$("ServerStatus").textContent=text;}
-function safeText(value){return String(value==null?"":value);}
-function gameUrl(room){const u=new URL(CLIENT);u.searchParams.set("game",game.id);u.searchParams.set("place",game.title);if(room)u.searchParams.set("room",room);return u.href;}
-async function establishSharedSession(){
-  // First try the shared HttpOnly cookie. The client itself will show its login
-  // gate if there is no session, so never block navigation on a Firebase object.
-  try{
-    const check=await fetch(API+"/api/auth/me",{credentials:"include",cache:"no-store"});
-    if(check.ok){const data=await check.json();if(data.authenticated)return data;}
-  }catch(_){}
-  // Older GoodBlox pages expose the compat Firebase Auth object here.
-  const auth=(window.GoodBloxFirebase&&window.GoodBloxFirebase.auth)||
-    (window.firebase&&typeof window.firebase.auth==="function"?window.firebase.auth():null);
-  const user=auth&&auth.currentUser;
-  if(!user||typeof user.getIdToken!=="function")return null;
-  const idToken=await user.getIdToken();
-  const response=await fetch(API+"/api/auth/session",{method:"POST",credentials:"include",
-    headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken})});
-  if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Could not prepare the game login session.");}
-  return response.json();
-}
-async function navigateToGame(room){
-  if(!game)return;
-  $("PlayButton").disabled=true;
-  $("PlayButton").textContent="Opening game...";
-  try{
-    await establishSharedSession();
-  }catch(error){
-    // Continue to the client: its account gate is the safe recovery path.
-    console.warn("[GoodBlox] session handoff:",error.message);
-  }
-  location.href=gameUrl(room);
-}
-async function loadServers(){
-  if(!game)return;
-  try{
-    const response=await fetch(API+"/api/games/"+encodeURIComponent(game.id)+"/servers",
-      {credentials:"include",cache:"no-store"});
-    if(!response.ok)throw new Error("Server list unavailable (HTTP "+response.status+").");
-    const data=await response.json();servers=Array.isArray(data.servers)?data.servers:[];
-    $("ServerList").replaceChildren();
-    if(!servers.length){status("No active servers yet. Press PLAY to create one.");return;}
-    status(servers.length+" active server"+(servers.length===1?"":"s"));
-    for(const server of servers){
-      const row=document.createElement("div");row.className="ServerRow";
-      const info=document.createElement("div");const heading=document.createElement("b");
-      heading.textContent=server.playerCount+"/"+server.maxPlayers+" Players";
-      const names=document.createElement("div");names.className="ServerPlayers";
-      names.textContent=(server.players||[]).map(p=>(p.host?"★ ":"")+p.name).join(", ")||"Players loading";
-      info.append(heading,names);
-      const join=document.createElement("button");join.id="JoinServer";join.type="button";join.textContent="Join";
-      join.addEventListener("click",()=>navigateToGame(server.id));
-      row.append(info,join);$("ServerList").append(row);
-    }
-  }catch(error){status(error.message);}
-}
-async function loadGame(){
-  if(!id){$("PlaceHeading").textContent="Game not found";status("Missing game ID.");return;}
-  try{
-    const response=await fetch(API+"/api/games/"+encodeURIComponent(id),{credentials:"include",cache:"no-store"});
-    if(!response.ok)throw new Error(response.status===404?"Game not found or private.":"Could not load game details.");
-    game=await response.json();
-    $("PlaceHeading").textContent=game.title;
-    document.title=game.title+" - GoodBlox";
-    $("Metadata").textContent="Creator: "+(game.ownerName||"GoodBlox")+
-      "\nUpdated: "+(game.updatedAt?new Date(game.updatedAt).toLocaleDateString():"Not available")+
-      "\nFavorited: 0 times\nVisited: "+Number(game.playedCount||0).toLocaleString()+" times";
-    if(game.thumbnailUrl){$("GameThumbnail").src=game.thumbnailUrl;$("GameThumbnail").onerror=()=>{$("GameThumbnail").style.display="none";};}
-    else{$("GameThumbnail").style.display="none";$("PreviewFrame").style.background="#bfcbd2";}
-    if(account&&game.ownerUid&&account.uid===game.ownerUid){
-      $("OwnerEditor").classList.remove("hidden");
-      $("EditTitle").value=game.title;$("EditDescription").value=game.description||"";
-    }
-    await loadServers();
-  }catch(error){$("PlaceHeading").textContent="Game unavailable";status(error.message);}
-}
-$("PlayButton").addEventListener("click",async()=>{
-  if(!game)return;
-  try{await fetch(API+"/api/games/"+encodeURIComponent(game.id)+"/play",{method:"POST",credentials:"include"});}catch(_){}
-  await loadServers();
-  const available=servers.filter(s=>s.playerCount<s.maxPlayers);
-  if(available.length){
-    const selected=available[Math.floor(Math.random()*available.length)];
-    navigateToGame(selected.id);
-  }else{
-    navigateToGame(null);
-  }
-});
-$("RefreshServers").addEventListener("click",loadServers);
-$("Report").addEventListener("click",event=>{event.preventDefault();alert("Please report this game to GoodBlox moderation and include its page URL.");});
-$("SaveGame").addEventListener("click",async()=>{
-  if(!game||!account||account.uid!==game.ownerUid)return;
-  $("OwnerStatus").textContent="Saving...";
-  try{
-    const response=await fetch(API+"/api/games/"+encodeURIComponent(game.id),{method:"PATCH",credentials:"include",
-      headers:{"Content-Type":"application/json"},body:JSON.stringify({title:$("EditTitle").value,description:$("EditDescription").value})});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||"Could not save game details.");
-    const file=$("EditThumbnail").files[0];
-    if(file){const form=new FormData();form.append("thumbnail",file);
-      const thumb=await fetch(API+"/api/games/"+encodeURIComponent(game.id)+"/thumbnail",{method:"PUT",credentials:"include",body:form});
-      const result=await thumb.json().catch(()=>({}));if(!thumb.ok)throw new Error(result.error||"Could not save thumbnail.");}
-    $("OwnerStatus").textContent="Saved.";await loadGame();
-  }catch(error){$("OwnerStatus").textContent=error.message;}
-});
-$("ShutdownServers").addEventListener("click",async()=>{
-  if(!game||!account||account.uid!==game.ownerUid)return;
-  if(!confirm("Shut down every active server for this game?"))return;
-  try{const response=await fetch(API+"/api/games/"+encodeURIComponent(game.id)+"/shutdown",{method:"POST",credentials:"include"});
-    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Shutdown failed.");
-    $("OwnerStatus").textContent="Shut down "+(data.stopped||0)+" server(s).";await loadServers();
-  }catch(error){$("OwnerStatus").textContent=error.message;}
-});
-(async()=>{
-  try{const response=await fetch(API+"/api/auth/me",{credentials:"include",cache:"no-store"});if(response.ok){account=await response.json();
-    $("LoginLink").classList.add("hidden");$("SignupLink").classList.add("hidden");
-    $("SignedInName").textContent=account.username||"Player";$("SignedIn").classList.remove("hidden");}}
-  catch(_){}
-  await loadGame();
-})();
-})();
-</script>
+<script type="module" src="/js/place-page.js"></script>
 </body></html>
