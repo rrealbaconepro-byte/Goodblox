@@ -1,164 +1,171 @@
-(() => {
-  'use strict';
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
-  const API = 'https://play.goodblox.xyz.ci';
-  const PAGE_SIZE = 9;
-  const state = { sort: 'popular', page: 1, games: [], account: null };
-  const $ = id => document.getElementById(id);
+const firebaseConfig = {
+  apiKey: "AIzaSyASPTQnqzLceSVjwJcJnQ6b7xglcTMf9v4",
+  authDomain: "goodblox-7f743.firebaseapp.com",
+  projectId: "goodblox-7f743",
+  storageBucket: "goodblox-7f743.firebasestorage.app",
+  messagingSenderId: "169203662686",
+  appId: "1:169203662686:web:652be6d99dcc89cfc299cf",
+  measurementId: "G-3TBS3REELE"
+};
 
-  function setStatus(message) { $('catalogueStatus').textContent = message || ''; }
-  function dateLabel(value) {
-    if (!value) return 'Built-in game';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return 'Unknown';
-    const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
-    if (seconds < 60) return 'just now';
-    if (seconds < 3600) return Math.floor(seconds / 60) + ' minutes ago';
-    if (seconds < 86400) return Math.floor(seconds / 3600) + ' hours ago';
-    if (seconds < 604800) return Math.floor(seconds / 86400) + ' days ago';
-    return date.toLocaleDateString();
-  }
-  function api(path, options = {}) {
-    return fetch(API + path, { credentials: 'include', cache: 'no-store', ...options });
-  }
-  async function loadAccount() {
-    try {
-      const response = await api('/api/auth/me');
-      const data = await response.json();
-      if (!response.ok || !data.authenticated) return;
-      state.account = data;
-      document.querySelectorAll('.auth-state-guest').forEach(el => el.style.display = 'none');
-      document.querySelectorAll('.auth-state-user').forEach(el => el.style.display = 'inline');
-      $('usernameDisplay').textContent = data.username || 'Player';
-      if (state.games.length) render();
-    } catch (_) {}
-  }
-  async function logout(event) {
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const GAME_API = "https://play.goodblox.xyz.ci";
+const GAME_CLIENT = "https://play.goodblox.xyz.ci/web/";
+const DEFAULT_THUMBNAIL = "/game-default.jpg";
+
+let currentUser = null;
+let games = [];
+
+function setAuthUI(user) {
+  currentUser = user || null;
+  document.querySelectorAll(".auth-state-guest").forEach(el => el.style.display = user ? "none" : "inline");
+  document.querySelectorAll(".auth-state-user").forEach(el => el.style.display = user ? "inline" : "none");
+  const name = document.getElementById("usernameDisplay");
+  if (name) name.textContent = user?.displayName || user?.email?.split("@")[0] || "Player";
+  const admin = document.getElementById("AdminBtn");
+  if (admin) admin.style.display = (name?.textContent === "GoodBlox") ? "inline" : "none";
+  document.documentElement.style.visibility = "visible";
+}
+
+onAuthStateChanged(auth, setAuthUI);
+
+document.addEventListener("click", async event => {
+  const logout = event.target.closest("#logoutBtn");
+  if (logout) {
     event.preventDefault();
-    try { await api('/api/auth/logout', { method: 'POST' }); } catch (_) {}
-    state.account = null;
-    document.querySelectorAll('.auth-state-guest').forEach(el => el.style.display = 'inline');
-    document.querySelectorAll('.auth-state-user').forEach(el => el.style.display = 'none');
+    try { await signOut(auth); } catch (error) { alert("Could not log out. Please try again."); }
   }
-  function createButton(label, action) {
-    const button = document.createElement('button');
-    button.type = 'button'; button.textContent = label;
-    button.addEventListener('click', action);
-    return button;
-  }
-  async function ownerAction(game, endpoint, method, body, label) {
-    if (!state.account) return alert('Sign in to manage your games.');
-    const response = await api(endpoint, {
-      method,
-      headers: body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
-      body: body instanceof FormData ? body : (body ? JSON.stringify(body) : undefined)
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || (label + ' failed.'));
-    await loadGames();
-  }
-  function makeCard(game) {
-    const card = document.createElement('article');
-    card.className = 'game-card';
-    const launch = document.createElement('a');
-    launch.href = game.type === 'builtin'
-      ? 'https://play.goodblox.xyz.ci/web/?place=' + encodeURIComponent(game.title)
-      : 'https://play.goodblox.xyz.ci/web/?game=' + encodeURIComponent(game.id);
-    launch.setAttribute('aria-label', 'Play ' + game.title);
-    const image = document.createElement('img');
-    image.className = 'game-thumb' + (game.thumbnailUrl ? '' : ' placeholder');
-    image.alt = game.title + ' game thumbnail';
-    image.loading = 'lazy';
-    if (game.thumbnailUrl && /^https:\/\//i.test(game.thumbnailUrl)) image.src = game.thumbnailUrl;
-    else image.removeAttribute('src');
-    launch.append(image);
-    launch.addEventListener('click', () => {
-      api('/api/games/' + encodeURIComponent(game.id) + '/play', { method: 'POST' }).catch(() => {});
-    });
-    const title = document.createElement('a');
-    title.className = 'game-title'; title.href = launch.href; title.textContent = game.title || 'Untitled game';
-    const meta = document.createElement('div'); meta.className = 'game-meta';
-    const updated = document.createElement('div'); updated.innerHTML = '<b>Updated:</b> ';
-    updated.append(document.createTextNode(dateLabel(game.updatedAt || game.createdAt)));
-    const creator = document.createElement('div'); creator.innerHTML = '<b>Creator:</b> ';
-    const creatorName = document.createElement('a'); creatorName.href = game.type === 'builtin' ? '#' : '/User.html'; creatorName.textContent = game.ownerName || 'Player';
-    creator.append(creatorName);
-    const played = document.createElement('div'); played.innerHTML = '<b>Played:</b> ';
-    played.append(document.createTextNode((Number(game.playedCount) || 0).toLocaleString() + ' times'));
-    meta.append(updated, creator, played);
-    card.append(launch, title, meta);
+});
 
-    if (game.type === 'community' && state.account && game.ownerUid === state.account.uid) {
-      const tools = document.createElement('div'); tools.className = 'game-owner-tools';
-      tools.append(createButton(game.visibility === 'private' ? 'Make Public' : 'Make Private', async () => {
-        try { await ownerAction(game, '/api/games/' + game.id, 'PATCH', { visibility: game.visibility === 'private' ? 'public' : 'private' }, 'Visibility update'); }
-        catch (error) { alert(error.message); }
-      }));
-      const fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = '.rbxlx,.xml'; fileInput.hidden = true;
-      tools.append(createButton('Replace File', () => fileInput.click()));
-      fileInput.addEventListener('change', async () => {
-        if (!fileInput.files[0]) return;
-        const form = new FormData(); form.append('game', fileInput.files[0]);
-        try { await ownerAction(game, '/api/games/' + game.id + '/file', 'PUT', form, 'File replacement'); }
-        catch (error) { alert(error.message); }
-      });
-      tools.append(fileInput);
-      tools.append(createButton('Shut Down Servers', async () => {
-        if (!confirm('Shut down every active server for this game? Other games will not be affected.')) return;
-        try {
-          const response = await api('/api/games/' + game.id + '/shutdown', { method: 'POST' });
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.error || 'Shutdown failed.');
-          alert('Stopped ' + (result.stopped || 0) + ' server(s) for this game.');
-        } catch (error) { alert(error.message); }
-      }));
-      card.append(tools);
-    }
-    return card;
-  }
-  function render() {
-    const list = $('GamesList'); list.replaceChildren();
-    const pages = Math.max(1, Math.ceil(state.games.length / PAGE_SIZE));
-    state.page = Math.min(state.page, pages);
-    const start = (state.page - 1) * PAGE_SIZE;
-    const visible = state.games.slice(start, start + PAGE_SIZE);
-    $('pageNumber').textContent = String(state.page);
-    $('pageCount').textContent = String(pages);
-    $('nextPage').disabled = state.page >= pages;
-    if (!visible.length) {
-      const empty = document.createElement('div'); empty.className = 'empty-state';
-      empty.textContent = 'No games have been published yet. Community games and official GoodBlox games will appear here.';
-      list.append(empty); return;
-    }
-    visible.forEach(game => list.append(makeCard(game)));
-  }
-  async function loadGames() {
-    setStatus('Loading GoodBlox games…');
-    try {
-      const endpoint = state.sort === 'mine' ? '/api/my-games' : '/api/games?sort=' + encodeURIComponent(state.sort);
-      const response = await api(endpoint);
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Could not load games.');
-      state.games = Array.isArray(data.games) ? data.games : [];
-      state.page = 1;
-      $('catalogueHeading').textContent = state.sort === 'updated' ? 'Recently Updated' : (state.sort === 'mine' ? 'My Games' : 'Most Popular');
-      setStatus(state.games.length + ' games');
-      render();
-    } catch (error) {
-      setStatus(error.message);
-      $('GamesList').replaceChildren();
-    }
-  }
+function normaliseGame(raw) {
+  const id = raw.id ?? raw.gameId ?? raw.placeId;
+  if (id == null) return null;
+  const builtIn = raw.builtIn === true || raw.isBuiltIn === true || raw.source === "builtin";
+  return {
+    id: String(id),
+    name: String(raw.name || raw.title || "Untitled Game"),
+    description: String(raw.description || ""),
+    owner: builtIn ? "GoodBlox" : String(raw.ownerName || raw.creatorName || raw.owner || raw.creator || "Community Creator"),
+    image: String(raw.thumbnailUrl || raw.thumbnail || raw.imageUrl || raw.image || DEFAULT_THUMBNAIL),
+    plays: Number(raw.plays ?? raw.playCount ?? raw.visits ?? 0) || 0,
+    updated: raw.updatedAt || raw.updated || raw.lastUpdated || raw.createdAt || 0,
+    private: raw.private === true || raw.visibility === "private"
+  };
+}
 
-  document.querySelectorAll('[data-sort]').forEach(link => link.addEventListener('click', event => {
-    event.preventDefault(); state.sort = link.dataset.sort; state.page = 1;
-    document.querySelectorAll('[data-sort]').forEach(item => item.classList.toggle('active', item === link));
-    loadGames();
-  }));
-  $('nextPage').addEventListener('click', () => { state.page++; render(); });
-  $('changeCharacter').addEventListener('click', () => {
-    window.location.href = 'https://play.goodblox.xyz.ci/web/?avatar=1';
+function imageUrl(value) {
+  if (!value || value === "null" || value === "undefined") return DEFAULT_THUMBNAIL;
+  try {
+    const url = new URL(value, location.origin);
+    if (url.protocol !== "https:" && url.origin !== location.origin) return DEFAULT_THUMBNAIL;
+    return url.href;
+  } catch { return DEFAULT_THUMBNAIL; }
+}
+
+function card(game) {
+  const link = document.createElement("a");
+  link.className = "game-card";
+  link.href = `${GAME_CLIENT}?game=${encodeURIComponent(game.id)}`;
+  link.dataset.gameId = game.id;
+  const img = document.createElement("img");
+  img.src = imageUrl(game.image);
+  img.alt = `${game.name} thumbnail`;
+  img.loading = "lazy";
+  img.onerror = () => { img.onerror = null; img.src = DEFAULT_THUMBNAIL; };
+  const title = document.createElement("span");
+  title.className = "game-name";
+  title.textContent = game.name;
+  const meta = document.createElement("span");
+  meta.className = "game-meta";
+  meta.textContent = `By ${game.owner} · ${game.plays.toLocaleString()} plays`;
+  link.append(img, title, meta);
+  link.addEventListener("click", async event => {
+    event.preventDefault();
+    await launchGame(game);
   });
-  $('logoutBtn').addEventListener('click', logout);
-  Promise.all([loadAccount(), loadGames()]);
-})();
+  return link;
+}
+
+function renderGrid(id, list, emptyText) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.replaceChildren();
+  if (!list.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = emptyText;
+    el.append(empty);
+    return;
+  }
+  list.forEach(game => el.append(card(game)));
+}
+
+function timestamp(value) {
+  if (!value) return 0;
+  if (typeof value === "number") return value < 1e12 ? value * 1000 : value;
+  if (typeof value === "string" && /^\d+$/.test(value)) {
+    const n = Number(value); return n < 1e12 ? n * 1000 : n;
+  }
+  if (typeof value === "object" && value.seconds) return value.seconds * 1000;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+async function loadGames() {
+  const status = document.getElementById("gamesStatus");
+  try {
+    const response = await fetch(`${GAME_API}/api/games`, { credentials: "include" });
+    if (!response.ok) throw new Error(`Game catalogue returned ${response.status}`);
+    const payload = await response.json();
+    const rows = Array.isArray(payload) ? payload : (payload.games || payload.items || []);
+    games = rows.map(normaliseGame).filter(Boolean).filter(game => !game.private);
+    const popular = [...games].sort((a,b) => b.plays - a.plays).slice(0, 6);
+    const recent = [...games].sort((a,b) => timestamp(b.updated) - timestamp(a.updated)).slice(0, 6);
+    renderGrid("popularGames", popular, "No public games have been played yet.");
+    renderGrid("updatedGames", recent, "No recently updated games yet.");
+    renderGrid("allGames", games, "No public games yet. Be the first to publish one!");
+    if (status) status.textContent = `${games.length} public game${games.length === 1 ? "" : "s"} available`;
+  } catch (error) {
+    console.error("[GoodBlox] Could not load games:", error);
+    renderGrid("popularGames", [], "The game catalogue is temporarily unavailable.");
+    renderGrid("updatedGames", [], "The game catalogue is temporarily unavailable.");
+    renderGrid("allGames", [], "Could not load games. Please try again later.");
+    if (status) status.textContent = "Could not connect to the game server.";
+  }
+}
+
+async function launchGame(game) {
+  const status = document.getElementById("gamesStatus");
+  if (status) status.textContent = `Opening ${game.name}...`;
+  try {
+    // Exchange the signed-in website Firebase identity for the game-client session.
+    // The game server must allow credentialed CORS from https://goodblox.xyz.ci
+    // and set its HttpOnly session cookie for Domain=.goodblox.xyz.ci.
+    if (currentUser) {
+      const idToken = await currentUser.getIdToken();
+      const sessionResponse = await fetch(`${GAME_API}/api/auth/session`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken })
+      });
+      if (!sessionResponse.ok) throw new Error("Could not establish the game-client login session.");
+    } else {
+      // Guests may enter games without an account session if the game client supports guest mode.
+    }
+    location.href = `${GAME_CLIENT}?game=${encodeURIComponent(game.id)}`;
+  } catch (error) {
+    console.error("[GoodBlox] Game launch failed:", error);
+    if (status) status.textContent = `${error.message} Please sign in again or try later.`;
+  }
+}
+
+document.getElementById("ChangeCharacter")?.addEventListener("click", () => {
+  location.href = currentUser ? "/Character.html" : "/Login/Default.html?returnUrl=%2FCharacter.html";
+});
+
+loadGames();
