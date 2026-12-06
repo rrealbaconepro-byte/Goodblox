@@ -194,12 +194,12 @@
     const btn = document.getElementById("registerBtn");
     const form = document.getElementById("signupForm");
 
-    // Track whether the Auth account already exists so we can safely retry only the verification email
+    // Track whether the Auth account already exists (so we can safely retry only verification)
     let accountAlreadyCreated = false;
 
     function showMessage(text, type) {
       msg.textContent = text;
-      msg.className = type;           // CSS already sets display:block for .error / .success
+      msg.className = type;
       msg.style.display = "block";
     }
 
@@ -228,9 +228,7 @@
       let result = {};
       try {
         result = await response.json();
-      } catch (_) {
-        // non-JSON response is fine
-      }
+      } catch (_) {}
 
       if (!response.ok) {
         throw new Error(result.error || `Server returned ${response.status}`);
@@ -247,7 +245,7 @@
 
       clearMessage();
 
-      // --- Client-side validation ---
+      // Client-side validation
       if (!/^[A-Za-z0-9]{3,20}$/.test(characterName)) {
         showMessage("Character Name must be 3-20 alphanumeric characters (no spaces).", "error");
         return;
@@ -269,13 +267,14 @@
       btn.textContent = accountAlreadyCreated ? "Sending verification..." : "Creating account...";
 
       try {
-        // If the Auth account was already created on a previous attempt, skip creation
+        // Create Auth account only on the first attempt
         if (!accountAlreadyCreated) {
           const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-          const user = userCredential.user;
+          // User is now signed in
           accountAlreadyCreated = true;
 
-          // Save display name + Firestore profile
+          const user = userCredential.user;
+
           await updateProfile(user, { displayName: characterName });
 
           await setDoc(doc(db, "users", user.uid), {
@@ -291,30 +290,36 @@
           });
         }
 
-        // Always try to send / re-send the verification email
+        // Send (or re-send) verification email
         await sendVerificationEmail();
 
+        // ===== SUCCESS: fully registered + signed in =====
         showMessage(
-          "Account created! Check your inbox (and spam folder) for the GoodBlox verification link.",
+          "Account created! You are now signed in. Check your email for the verification link. Redirecting...",
           "success"
         );
-        btn.textContent = "Verification email sent";
-        // Leave button disabled – user should go check their email
+        btn.textContent = "Signed in – redirecting...";
+
+        // Redirect to the main site
+        setTimeout(() => {
+          window.location.href = "https://goodblox.xyz.ci/";
+        }, 1800);
+
       } catch (error) {
         console.error("GoodBlox registration error:", error);
 
-        // Auth account was created but something later failed
         if (accountAlreadyCreated) {
+          // Account exists + user is signed in, but verification email failed
           showMessage(
-            "Your account was created, but we couldn't send the verification email. " +
+            "Your account was created and you are signed in, but we couldn't send the verification email. " +
             (error.message || "Unknown error") +
-            ". You can click the button again to retry sending the email.",
+            ". You can click the button to try sending it again.",
             "error"
           );
           btn.disabled = false;
           btn.textContent = "Resend verification email";
         } else {
-          // Failure happened before Auth account was created
+          // Failure before Auth account was created
           let errorMsg = "Registration failed. ";
 
           if (error.code === "auth/email-already-in-use") {
@@ -336,7 +341,6 @@
       }
     }
 
-    // Wire up the form
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       registerUser();
