@@ -1,129 +1,115 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" id="www-goodblox-xyz">
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="Content-Language" content="en-us">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="author" content="GoodBlox">
-  <meta name="description" content="Play community-made and official GoodBlox games.">
-  <meta name="robots" content="all">
-  <meta name="theme-color" content="#FF0000">
-  <title>GoodBlox Games</title>
-  <link rel="icon" type="image/jpeg" href="https://i.postimg.cc/YCVV0CN7/favicon.jpg">
-  <style>
-    html { max-width:100%; min-height:100vh; }
-    body { font:normal 8pt/normal 'Comic Sans MS',Verdana,sans-serif; margin:0; background:#f8fcff url('https://i.postimg.cc/jSCmR77W/bg-gradient.jpg') repeat-x top; color:#06080a; }
-    #MasterContainer { min-height:100vh; background:url('https://i.postimg.cc/2SJJySQ0/bg-clouds.jpg') no-repeat center top; }
-    a { text-decoration:none; } a:hover { text-decoration:underline; }
-    #Container { margin:0 auto; width:900px; max-width:calc(100% - 24px); }
-    #Header { margin:0 auto; border-top:1px solid #000; color:#fff; font:700 12px Verdana,sans-serif; width:100%; text-align:center; }
-    #Header a,#Header a:visited,#Header a:active { color:#fff; text-decoration:none; }
-    #Banner { background:url('https://i.postimg.cc/JztvRkkT/goodearly2009.png') no-repeat; background-size:100% 72px; border:1px solid #000; border-top:0; height:72px; text-align:center; position:relative; }
-    #Banner #Options { float:left; height:72px; position:relative; width:32%; }
-    #Banner #Authentication { top:0; left:0; padding:4px; position:absolute; color:#fff; font-size:11px; font-weight:bold; text-align:left; }
-    #Banner #Authentication a { color:#fff; }
-    #Banner #Logo { float:left; margin:0; text-align:center; width:36%; max-height:67px; }
-    #Banner #Logo img { max-width:100%; max-height:67px; }
-    #Banner #Alerts { float:right; height:72px; width:32%; }
-    #Banner #Alerts img { max-width:100%; max-height:62px; }
-    #Header .Navigation { clear:both; background:#6e99c9; border:1px solid #000; color:#fff; font:400 12pt/2em 'Comic Sans MS',Verdana,sans-serif; }
-    .MenuItem { color:#fff; font-size:18px; line-height:2em; }
-    a.MenuItem:link,a.MenuItem:visited,a.MenuItem:active { color:#fff; text-decoration:none; }
-    a.MenuItem:hover { text-decoration:underline; }
-    #Body { margin:10px 0; width:100%; min-height:440px; }
-    #Footer { font:normal 8px Verdana,sans-serif; margin-top:10px; width:100%; text-align:center; }
-    .Legalese { font-size:7pt; }
-    #GamesContainer { display:grid; grid-template-columns:220px minmax(0,1fr); gap:22px; align-items:start; }
-    #Browse { padding:8px 0; }
-    #Browse h1 { font:normal 34px Arial,sans-serif; margin:0 0 24px; color:#111; }
-    #Browse h2 { font:normal 24px Arial,sans-serif; letter-spacing:2px; margin:0 0 20px; }
-    .browse-link { display:block; font:22px Arial,sans-serif; color:#00e; margin:8px 0; }
-    .browse-link.active { font-weight:bold; }
-    .browse-link.active:before { content:'🟥'; font-size:18px; margin-right:4px; }
-    #changeCharacter { margin:16px 0 24px; padding:8px 12px; font: bold 14px Arial,sans-serif; color:#143d78; background:linear-gradient(#fff,#dce9f7); border:1px solid #557da9; border-radius:3px; cursor:pointer; }
-    #Games { min-width:0; }
-    .catalogue-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:5px 0 18px; }
-    .catalogue-top h2 { font:normal 28px Arial,sans-serif; margin:0; }
-    #pagination { font:20px Arial,sans-serif; white-space:nowrap; }
-    #pagination button { border:0; padding:0; background:none; color:#00e; font:inherit; cursor:pointer; }
-    #pagination button:disabled { color:#888; cursor:default; }
-    #GamesList { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 5px; }
-    .game-card { min-width:0; font:16px Arial,sans-serif; }
-    .game-thumb { width:100%; aspect-ratio:1.55/1; display:block; object-fit:cover; background:linear-gradient(135deg,#a8d7f5,#eef5ff 48%,#79c86d 49%,#3baf5a); border:2px solid #111; box-sizing:border-box; }
-    .game-thumb.placeholder { background:linear-gradient(145deg,#a9d8f6 0%,#e7f2ff 44%,#76c86e 45%,#4bb45d 100%); }
-    .game-title { display:block; color:#00e; font-weight:bold; margin:6px 0 7px; overflow-wrap:anywhere; }
-    .game-meta { font-size:16px; line-height:1.55; overflow-wrap:anywhere; }
-    .game-meta b { font-weight:bold; }
-    .game-meta a { color:#00e; }
-    .game-owner-tools { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
-    .game-owner-tools button { font-size:11px; }
-    .empty-state { grid-column:1/-1; background:#fff; border:1px solid #999; padding:28px 18px; text-align:center; font:14px Arial,sans-serif; color:#333; }
-    #catalogueStatus { font:13px Arial,sans-serif; color:#444; margin:8px 0 14px; }
-    .auth-state-user { display:none; }
-    #uploadLink { display:inline-block; margin:12px 0; color:#00e; font:15px Arial,sans-serif; }
-    @media(max-width:720px) {
-      #GamesContainer { grid-template-columns:1fr; gap:8px; }
-      #Browse { padding:8px; border:1px solid #9ab0c7; background:#fff; }
-      #Browse h1 { display:inline-block; margin:0 20px 8px 0; font-size:28px; }
-      #Browse h2 { display:inline-block; font-size:19px; margin:0 10px 8px 0; }
-      .browse-link { display:inline-block; font-size:17px; margin:5px 12px 5px 0; }
-      #changeCharacter { margin:4px 8px 4px 0; }
-      .catalogue-top h2 { font-size:23px; }
-      #pagination { font-size:15px; }
-      #GamesList { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    }
-    @media(max-width:420px) { #GamesList { grid-template-columns:1fr; } #Banner #Logo { padding-top:12px; box-sizing:border-box; } }
-  </style>
+    <style>html{visibility:hidden}</style>
+    <title>GoodBlox Games</title>
+    <link rel="icon" type="image/jpeg" href="https://i.postimg.cc/YCVV0CN7/favicon.jpg">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta http-equiv="Content-Language" content="en-us">
+    <meta name="author" content="GoodBlox">
+    <meta name="description" content="GoodBlox is SAFE for gamers! A free virtual world. Build, play, chat, and explore.">
+    <meta name="keywords" content="GoodBlox, games, building game, online game, virtual world">
+    <meta name="robots" content="all">
+    <meta name="theme-color" content="#FF0000">
+    <meta property="og:title" content="GoodBlox Games">
+    <meta property="og:site_name" content="GoodBlox - We're Good">
+    <meta property="og:url" content="https://goodblox.xyz.ci/Games.html">
+    <meta property="og:description" content="Play games made by the GoodBlox community.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://i.postimg.cc/XYhhqYfD/goodblox-logo.png">
+<style>
+html{max-width:100%;min-height:100vh}
+body{font:normal 8pt/normal 'Comic Sans MS',Verdana,sans-serif;margin:0;background:#f8fcff url("https://i.postimg.cc/jSCmR77W/bg-gradient.jpg") repeat-x top;color:#06080a}
+#MasterContainer{width:100%;background:url("https://i.postimg.cc/2SJJySQ0/bg-clouds.jpg") no-repeat center top}
+a{text-decoration:none}a:hover{text-decoration:underline}
+#Container{margin:0 auto;width:900px;max-width:calc(100% - 16px)}
+#Header{margin:0 auto;border-top:solid 1px #000;color:#fff;font:700 12px Verdana,sans-serif;width:100%;text-align:center}
+#Header a,#Header a:visited,#Header a:active{color:#fff;text-decoration:none}
+#Header a:hover{color:#fff;text-decoration:underline}
+#Banner{background-image:url("https://i.postimg.cc/JztvRkkT/goodearly2009.png");background-repeat:no-repeat;border:1px solid #000;border-top:0;height:72px;text-align:center;position:relative}
+#Banner #Options{float:left;height:72px;position:relative;width:287px}
+#Banner #Authentication{top:0;left:0;padding:4px;position:absolute;color:#fff;font-size:11px;font-weight:bold;text-align:left}
+#Banner #Authentication a{color:#fff}
+#Banner #Logo{float:left;margin:0;text-align:center;width:293px;max-height:67px}
+#Banner #Alerts{float:right;height:72px;width:287px}
+#Header .Navigation{clear:both;background:#6e99c9;border:1px solid #000;border-top:0;color:#fff;font:400 12pt/2em 'Comic Sans MS',Verdana,sans-serif}
+.MenuItem{color:#fff;font-size:18px;line-height:2em}
+a.MenuItem:link,a.MenuItem:visited,a.MenuItem:active{color:#fff;text-decoration:none}
+a.MenuItem:hover{text-decoration:underline}
+#Body{margin:10px 0;width:100%}
+#Footer{font:normal 8px Verdana,sans-serif;margin-top:10px;width:100%;text-align:center}
+.Legalese{font-size:7pt}
+#GamesLayout{display:grid;grid-template-columns:170px 1fr;gap:12px;align-items:start}
+#BrowsePanel,.catalog-panel{background:#fff;border:1px solid #999;padding:10px}
+#BrowsePanel h3{margin:0 0 8px;font-size:14px}
+#BrowsePanel a{display:block;padding:7px 5px;color:#0645ad;font:12px Verdana,sans-serif;border-bottom:1px solid #eee}
+#BrowsePanel a.active{font-weight:bold;background:#e8f1ff}
+#ChangeCharacter{display:block;width:100%;margin-top:12px;padding:8px 4px;background:#6e99c9;border:1px solid #315b8c;color:white;font-weight:bold;cursor:pointer}
+#GamesMain h2{margin:0 0 10px;font-size:18px}
+.catalog-panel{margin-bottom:12px}
+.catalog-panel h3{margin:0 0 10px;font-size:14px}
+.game-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.game-card{display:block;min-width:0;border:1px solid #aaa;background:#f8f8f8;color:#111;padding:5px}
+.game-card:hover{border-color:#4779b5;background:#eef5ff;text-decoration:none}
+.game-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#ddd;border:1px solid #bbb}
+.game-name{display:block;font:bold 12px Verdana,sans-serif;margin:6px 0 4px;overflow-wrap:anywhere}
+.game-meta{display:block;color:#555;font:10px/1.5 Verdana,sans-serif}
+.empty-state{padding:24px;text-align:center;color:#444;font:12px Verdana,sans-serif;background:#fafafa;border:1px dashed #aaa}
+#gamesStatus{font:11px Verdana,sans-serif;margin:8px 0;color:#444}
+.auth-state-user{display:none}
+@media(max-width:680px){#GamesLayout{grid-template-columns:1fr}.game-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#Banner #Options{width:30%}#Banner #Logo{width:38%}#Banner #Alerts{width:30%}#Banner #Logo img{max-width:100%}.Navigation{font-size:10pt!important}.MenuItem{font-size:14px}}
+@media(max-width:420px){.game-grid{grid-template-columns:1fr 1fr}.Separator{display:none}}
+</style>
 </head>
 <body>
 <div id="MasterContainer">
-  <div id="Container">
-    <div id="Header">
-      <div id="Banner">
-        <div id="Options"><div id="Authentication">
-          <span class="auth-state-guest"><a href="/Login/Default.html">Login</a></span>
-          <span class="auth-state-user">Logged in as: <span id="usernameDisplay">...</span> &nbsp;|&nbsp; <a href="#" id="logoutBtn">Log out</a></span>
-        </div></div>
-        <div id="Logo"><a title="GoodBlox" href="/" style="display:inline-block"><img src="https://i.postimg.cc/XYhhqYfD/goodblox-logo.png" alt="GoodBlox" border="0"></a></div>
-        <div id="Alerts"><table style="width:100%;height:100%"><tbody><tr><td valign="middle"><a class="auth-state-guest" href="/Login/NewAge.html"><img src="https://i.postimg.cc/Sx55RxLq/Signup-Banner-Blue.png" alt="Sign-up and Play!" border="0"></a></td></tr></tbody></table></div>
-      </div>
-      <div class="Navigation">
-        <a class="MenuItem" href="/User.html">My GoodBlox</a> &nbsp;|&nbsp;
-        <a class="MenuItem" href="/Games.html">Games</a> &nbsp;|&nbsp;
-        <a class="MenuItem" href="/Catalog.html">Catalog</a> &nbsp;|&nbsp;
-        <a class="MenuItem" href="/Browse.html">People</a> &nbsp;|&nbsp;
-        <a class="MenuItem" href="/Upgrades/BuildersClub.html">Builders Club</a> &nbsp;|&nbsp;
-        <a class="MenuItem" href="/Forum/Default.html">Forum</a> &nbsp;|&nbsp;
-        <a class="MenuItem" href="#">News</a> &nbsp;|&nbsp; <a class="MenuItem" href="#">Help</a>
-      </div>
-    </div>
-    <div id="Body">
-      <div id="GamesContainer">
-        <aside id="Browse">
-          <h1>Games</h1>
-          <h2>Browse</h2>
-          <a href="#popular" class="browse-link active" data-sort="popular">Most Popular</a>
-          <a href="#updated" class="browse-link" data-sort="updated">Recently Updated</a>
-          <a href="#mine" class="browse-link" data-sort="mine">My Games</a>
-          <button type="button" id="changeCharacter">Change Character</button>
-          <a href="https://play.goodblox.xyz.ci/web/" id="uploadLink">Upload a Game</a>
-        </aside>
-        <main id="Games">
-          <div class="catalogue-top"><h2 id="catalogueHeading">Most Popular</h2><div id="pagination">Page <span id="pageNumber">1</span> of <span id="pageCount">1</span>: <button id="nextPage" type="button">Next &gt;&gt;</button></div></div>
-          <div id="catalogueStatus" role="status" aria-live="polite">Loading GoodBlox games…</div>
-          <div id="GamesList" aria-label="Game catalogue"></div>
-        </main>
-      </div>
-    </div>
-    <div id="Footer"><hr><p class="Legalese">
-      GoodBlox, "A Good Online Toy", characters, logos, names, and all related indicia are trademarks of <a href="https://corp.roblox.com/">ROBLOX Corporation</a>, ©2009. Patents pending.<br>
-      GoodBlox is not affiliated with Lego, ROBLOX, MegaBloks, Bionicle, Pokemon, Nintendo, Lincoln Logs, Yu Gi Oh, K'nex, Tinkertoys, Erector Set, or the Pirates of the Caribbean. ARrrr!<br>
-      Use of this site signifies your acceptance of the <a href="/info/TermsOfService.html">Terms and Conditions</a>.<br>
-      <a href="/info/Privacy.html"><b>Privacy Policy</b></a> &nbsp;|&nbsp; <a href="/my/discord/">Discord</a> &nbsp;|&nbsp; <a href="/maintenance/status/">Status</a><br>
-      <span>Based off of January 2009</span>
-    </p></div>
+ <div id="Container">
+  <div id="Header">
+   <div id="Banner">
+    <div id="Options"><div id="Authentication">
+     <span class="auth-state-guest"><a href="/Login/Default.html">Login</a></span>
+     <span class="auth-state-user">Logged in as: <span id="usernameDisplay">...</span> &nbsp;|&nbsp; <a href="#" id="logoutBtn">Log out</a></span>
+    </div></div>
+    <div id="Logo"><a title="GoodBlox" href="/" style="display:inline-block;cursor:pointer"><img src="https://i.postimg.cc/XYhhqYfD/goodblox-logo.png" alt="GoodBlox" border="0"></a></div>
+    <div id="Alerts"><table style="width:100%;height:100%"><tbody><tr><td valign="middle"><a class="SignUpAndPlay auth-state-guest" href="/Login/NewAge.html"><img src="https://i.postimg.cc/Sx55RxLq/Signup-Banner-Blue.png" alt="Sign-up and Play!" border="0"></a></td></tr></tbody></table></div>
+   </div>
+   <div class="Navigation">
+    <span><a class="MenuItem" href="/User.html">My GoodBlox</a></span><span class="Separator">&nbsp;|&nbsp;</span>
+    <span><a class="MenuItem" href="/Games.html">Games</a></span><span class="Separator">&nbsp;|&nbsp;</span>
+    <span><a class="MenuItem" href="/Catalog.html">Catalog</a></span><span class="Separator">&nbsp;|&nbsp;</span>
+    <span><a class="MenuItem" href="/Browse.html">People</a></span><span class="Separator">&nbsp;|&nbsp;</span>
+    <span><a class="MenuItem" href="/Upgrades/BuildersClub.html">Builders Club</a></span><span class="Separator">&nbsp;|&nbsp;</span>
+    <span><a class="MenuItem" href="/Forum/Default.html">Forum</a></span><span class="Separator">&nbsp;|&nbsp;</span>
+    <span><a class="MenuItem" href="#">News</a>&nbsp;<a id="NewsFeed" href="#"><img src="https://i.postimg.cc/7Zbdq227/feed-icon-14x14.png" alt="RSS" border="0"></a></span><span class="Separator">&nbsp;|&nbsp;</span>
+    <span><a class="MenuItem" href="#">Help</a></span><span id="AdminBtn" style="display:none"><span class="Separator">&nbsp;|&nbsp;</span><a class="MenuItem" href="/Admin.html">Admin</a></span>
+   </div>
   </div>
+  <div id="Body">
+   <div id="GamesLayout">
+    <aside id="BrowsePanel">
+     <h3>Browse</h3>
+     <a href="#popular" class="active">Most Popular</a>
+     <a href="#updated">Recently Updated</a>
+     <a href="#all-games">All Games</a>
+     <button id="ChangeCharacter" type="button">Change Character</button>
+    </aside>
+    <main id="GamesMain">
+     <h2>Games</h2>
+     <section class="catalog-panel" id="popular"><h3>Most Popular</h3><div class="game-grid" id="popularGames"><div class="empty-state">Loading games...</div></div></section>
+     <section class="catalog-panel" id="updated"><h3>Recently Updated</h3><div class="game-grid" id="updatedGames"><div class="empty-state">Loading games...</div></div></section>
+     <section class="catalog-panel" id="all-games"><h3>All Games</h3><div id="gamesStatus" role="status" aria-live="polite">Loading the GoodBlox community catalogue...</div><div class="game-grid" id="allGames"><div class="empty-state">Loading games...</div></div></section>
+    </main>
+   </div>
+  </div>
+  <div id="Footer"><hr><p class="Legalese">
+   GoodBlox, "A Good Online Toy", characters, logos, names, and all related indicia are trademarks of ROBLOX Corporation, ©2009. Patents pending.<br>
+   GoodBlox is not affiliated with Lego, ROBLOX, MegaBloks, Bionicle, Pokemon, Nintendo, Lincoln Logs, Yu Gi Oh, K'nex, Tinkertoys, Erector Set, or the Pirates of the Caribbean. Arrr!<br>
+   Use of this site signifies your acceptance of the <a href="/info/TermsOfService.html">Terms and Conditions</a>.<br>
+   <a href="/info/Privacy.html"><b>Privacy Policy</b></a> | <a href="/info/About.html">About Us</a> | <a href="/my/discord/">Discord</a> | <a href="/maintenance/status/">Status</a><br>
+   <span>Based off of January 2009</span>
+  </p></div>
+ </div>
 </div>
-<script src="/js/games-page.js" defer></script>
+<script type="module" src="/js/games-page.js"></script>
 </body>
 </html>
