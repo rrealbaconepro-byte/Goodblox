@@ -87,39 +87,41 @@
           <h3>Create Account</h3>
           <div id="message" role="status" aria-live="polite"></div>
 
-          <div class="FormSection">
-            <div class="SectionTitle">Choose a name for your GoodBlox character</div>
-            <div class="Hint">Use 3-20 alphanumeric characters: A-Z, a-z, 0-9, no spaces</div>
-            <div class="FormRow">
-              <label for="characterName">Character Name:</label>
-              <input type="text" id="characterName" maxlength="20" autocomplete="username" required>
+          <form id="signupForm" onsubmit="return false;">
+            <div class="FormSection">
+              <div class="SectionTitle">Choose a name for your GoodBlox character</div>
+              <div class="Hint">Use 3-20 alphanumeric characters: A-Z, a-z, 0-9, no spaces</div>
+              <div class="FormRow">
+                <label for="characterName">Character Name:</label>
+                <input type="text" id="characterName" maxlength="20" autocomplete="username" required>
+              </div>
             </div>
-          </div>
 
-          <div class="FormSection">
-            <div class="SectionTitle">Choose your GoodBlox password</div>
-            <div class="Hint">Passwords must be at least 8 characters</div>
-            <div class="FormRow">
-              <label for="password">Password:</label>
-              <input type="password" id="password" autocomplete="new-password" required>
+            <div class="FormSection">
+              <div class="SectionTitle">Choose your GoodBlox password</div>
+              <div class="Hint">Passwords must be at least 8 characters</div>
+              <div class="FormRow">
+                <label for="password">Password:</label>
+                <input type="password" id="password" autocomplete="new-password" required>
+              </div>
+              <div class="FormRow">
+                <label for="confirmPassword">Confirm Password:</label>
+                <input type="password" id="confirmPassword" autocomplete="new-password" required>
+              </div>
             </div>
-            <div class="FormRow">
-              <label for="confirmPassword">Confirm Password:</label>
-              <input type="password" id="confirmPassword" autocomplete="new-password" required>
-            </div>
-          </div>
 
-          <div class="FormSection">
-            <div class="SectionTitle">Email address (required)</div>
-            <div class="Hint">Enter a real email address. We'll send you a verification link.</div>
-            <div class="FormRow">
-              <label for="email">Your Email:</label>
-              <input type="email" id="email" autocomplete="email"
-                     placeholder="Your email address" required>
+            <div class="FormSection">
+              <div class="SectionTitle">Email address (required)</div>
+              <div class="Hint">Enter a real email address. We'll send you a verification link.</div>
+              <div class="FormRow">
+                <label for="email">Your Email:</label>
+                <input type="email" id="email" autocomplete="email"
+                       placeholder="Your email address" required>
+              </div>
             </div>
-          </div>
 
-          <button class="BigButton" id="registerBtn" type="button" onclick="registerUser()">Register</button>
+            <button class="BigButton" id="registerBtn" type="submit">Register</button>
+          </form>
         </div>
 
         <div id="SidePanels">
@@ -190,122 +192,139 @@
 
     const msg = document.getElementById("message");
     const btn = document.getElementById("registerBtn");
+    const form = document.getElementById("signupForm");
+
+    // Track whether the Auth account already exists so we can safely retry only the verification email
+    let accountAlreadyCreated = false;
 
     function showMessage(text, type) {
       msg.textContent = text;
-      msg.className = type;
+      msg.className = type;           // CSS already sets display:block for .error / .success
+      msg.style.display = "block";
     }
 
-    window.registerUser = async function () {
+    function clearMessage() {
+      msg.textContent = "";
+      msg.className = "";
+      msg.style.display = "none";
+    }
+
+    async function sendVerificationEmail() {
+      const user = auth.currentUser;
+      if (!user) {
+        throw new Error("No authenticated user found. Please try registering again.");
+      }
+
+      const idToken = await user.getIdToken(true); // force refresh
+
+      const response = await fetch("/api/send-verification", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + idToken,
+          "Content-Type": "application/json"
+        }
+      });
+
+      let result = {};
+      try {
+        result = await response.json();
+      } catch (_) {
+        // non-JSON response is fine
+      }
+
+      if (!response.ok) {
+        throw new Error(result.error || `Server returned ${response.status}`);
+      }
+
+      return result;
+    }
+
+    async function registerUser() {
       const characterName = document.getElementById("characterName").value.trim();
       const password = document.getElementById("password").value;
       const confirmPassword = document.getElementById("confirmPassword").value;
       const email = document.getElementById("email").value.trim();
 
-      msg.className = "";
-      msg.style.display = "none";
+      clearMessage();
 
+      // --- Client-side validation ---
       if (!/^[A-Za-z0-9]{3,20}$/.test(characterName)) {
         showMessage("Character Name must be 3-20 alphanumeric characters (no spaces).", "error");
         return;
       }
-
       if (password.length < 8) {
         showMessage("Password must be at least 8 characters.", "error");
         return;
       }
-
       if (password !== confirmPassword) {
         showMessage("Passwords do not match.", "error");
         return;
       }
-
-      const hasRealEmail = email.length > 0;
-
-      if (!hasRealEmail ||
-          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showMessage("A valid email address is required.", "error");
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = "Creating account...";
-
-      let accountCreated = false;
-      let profileSaved = false;
-      let currentStage = "creating-auth-account";
+      btn.textContent = accountAlreadyCreated ? "Sending verification..." : "Creating account...";
 
       try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
-        accountCreated = true;
+        // If the Auth account was already created on a previous attempt, skip creation
+        if (!accountAlreadyCreated) {
+          const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+          const user = userCredential.user;
+          accountAlreadyCreated = true;
 
-        currentStage = "saving-profile";
-        await updateProfile(user, { displayName: characterName });
+          // Save display name + Firestore profile
+          await updateProfile(user, { displayName: characterName });
 
-        await setDoc(doc(db, "users", user.uid), {
-          uid: user.uid,
-          characterName: characterName,
-          email: email,
-          hasEmail: true,
-          emailVerified: false,
-          createdAt: serverTimestamp(),
-          lastLogin: serverTimestamp(),
-          isBanned: false,
-          role: "player"
-        });
-        profileSaved = true;
-
-        currentStage = "sending-verification";
-        const idToken = await user.getIdToken();
-
-        const response = await fetch("/api/send-verification", {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + idToken
-          }
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.error || "Could not send verification email.");
+          await setDoc(doc(db, "users", user.uid), {
+            uid: user.uid,
+            characterName: characterName,
+            email: email,
+            hasEmail: true,
+            emailVerified: false,
+            createdAt: serverTimestamp(),
+            lastLogin: serverTimestamp(),
+            isBanned: false,
+            role: "player"
+          });
         }
+
+        // Always try to send / re-send the verification email
+        await sendVerificationEmail();
 
         showMessage(
           "Account created! Check your inbox (and spam folder) for the GoodBlox verification link.",
           "success"
         );
         btn.textContent = "Verification email sent";
+        // Leave button disabled – user should go check their email
       } catch (error) {
         console.error("GoodBlox registration error:", error);
 
-        if (accountCreated && !profileSaved) {
+        // Auth account was created but something later failed
+        if (accountAlreadyCreated) {
           showMessage(
-            "Your Firebase Auth account was created, but Firestore could not save its profile. Do not register again with this email. Firestore error: " +
-            (error.code || error.message || "unknown error") +
-            ". Check Firestore Rules for users/{uid}: allow create only when request.auth.uid == uid and the submitted role is player.",
-            "error"
-          );
-          btn.disabled = true;
-          btn.textContent = "Account created - profile needs fixing";
-        } else if (accountCreated) {
-          showMessage(
-            "Your account and Firestore profile were saved, but the verification email was not sent. Server error: " +
-            (error.message || "unknown error"),
+            "Your account was created, but we couldn't send the verification email. " +
+            (error.message || "Unknown error") +
+            ". You can click the button again to retry sending the email.",
             "error"
           );
           btn.disabled = false;
-          btn.textContent = "Retry verification email";
+          btn.textContent = "Resend verification email";
         } else {
+          // Failure happened before Auth account was created
           let errorMsg = "Registration failed. ";
 
           if (error.code === "auth/email-already-in-use") {
-            errorMsg += "This email address is already registered.";
+            errorMsg += "This email address is already registered. Try logging in instead.";
           } else if (error.code === "auth/weak-password") {
             errorMsg += "Password is too weak.";
           } else if (error.code === "auth/invalid-email") {
             errorMsg += "Please enter a valid email address.";
+          } else if (error.code === "auth/network-request-failed") {
+            errorMsg += "Network error – check your connection.";
           } else {
             errorMsg += error.message || "Please try again.";
           }
@@ -315,7 +334,13 @@
           btn.textContent = "Register";
         }
       }
-    };
+    }
+
+    // Wire up the form
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      registerUser();
+    });
   </script>
 </body>
 </html>
