@@ -69,7 +69,7 @@ function imageUrl(value) {
 function card(game) {
   const link = document.createElement("a");
   link.className = "game-card";
-  link.href = `${GAME_CLIENT}?game=${encodeURIComponent(game.id)}`;
+  link.href = `/Place.html?id=${encodeURIComponent(game.id)}`;
   link.dataset.gameId = game.id;
   const img = document.createElement("img");
   img.src = imageUrl(game.image);
@@ -83,10 +83,6 @@ function card(game) {
   meta.className = "game-meta";
   meta.textContent = `By ${game.owner} · ${game.plays.toLocaleString()} plays`;
   link.append(img, title, meta);
-  link.addEventListener("click", async event => {
-    event.preventDefault();
-    await launchGame(game);
-  });
   return link;
 }
 
