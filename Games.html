@@ -95,6 +95,17 @@ a.MenuItem:hover{text-decoration:underline}
     </aside>
     <main id="GamesMain">
      <h2>Games</h2>
+     <section class="catalog-panel" id="upload-game">
+      <h3>Upload a Game</h3>
+      <p style="font:11px Verdana,sans-serif">Publish an XML .rbxlx place to the GoodBlox Games page. Binary .rbxl conversion is not available yet.</p>
+      <div id="uploadSignIn" style="font:11px Verdana,sans-serif;margin:6px 0">Sign in to upload a game.</div>
+      <label for="uploadGameTitle" style="display:block;font:11px Verdana,sans-serif;margin:6px 0 3px">Game title</label>
+      <input id="uploadGameTitle" maxlength="60" placeholder="My Game" style="box-sizing:border-box;width:100%;max-width:360px;padding:7px">
+      <label for="uploadGameFile" style="display:block;font:11px Verdana,sans-serif;margin:8px 0 3px">Place file (.rbxlx or .xml)</label>
+      <input id="uploadGameFile" type="file" accept=".rbxlx,.xml,application/xml,text/xml">
+      <button id="uploadGameButton" type="button" disabled style="display:block;margin-top:8px;padding:8px 14px;background:#6e99c9;color:#fff;border:1px solid #315b8c;font-weight:bold;cursor:pointer">Upload Game</button>
+      <div id="gameUploadStatus" role="status" aria-live="polite" style="font:11px Verdana,sans-serif;margin-top:8px">Sign in with your GoodBlox account first.</div>
+     </section>
      <section class="catalog-panel" id="popular"><h3>Most Popular</h3><div class="game-grid" id="popularGames"><div class="empty-state">Loading games...</div></div></section>
      <section class="catalog-panel" id="updated"><h3>Recently Updated</h3><div class="game-grid" id="updatedGames"><div class="empty-state">Loading games...</div></div></section>
      <section class="catalog-panel" id="all-games"><h3>All Games</h3><div id="gamesStatus" role="status" aria-live="polite">Loading the GoodBlox community catalogue...</div><div class="game-grid" id="allGames"><div class="empty-state">Loading games...</div></div></section>
