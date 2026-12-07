@@ -28,6 +28,10 @@ function setAuthUI(user) {
   if (name) name.textContent = user?.displayName || user?.email?.split("@")[0] || "Player";
   const admin = document.getElementById("AdminBtn");
   if (admin) admin.style.display = (name?.textContent === "GoodBlox") ? "inline" : "none";
+  const uploadButton = document.getElementById("uploadGameButton");
+  const uploadSignIn = document.getElementById("uploadSignIn");
+  if (uploadButton) uploadButton.disabled = !user;
+  if (uploadSignIn) uploadSignIn.textContent = user ? `Signed in as ${user.displayName || user.email?.split("@")[0] || "GoodBlox user"}.` : "Sign in to upload a game.";
   document.documentElement.style.visibility = "visible";
 }
 
@@ -160,28 +164,46 @@ async function launchGame(game) {
   }
 }
 
-document.getElementById("ChangeCharacter")?.addEventListener("click", async () => {
-  const button = document.getElementById("ChangeCharacter");
-  if (button) { button.disabled = true; button.textContent = "Opening character editor…"; }
+
+const uploadButton = document.getElementById("uploadGameButton");
+uploadButton?.addEventListener("click", async () => {
+  const status = document.getElementById("gameUploadStatus");
+  const fileInput = document.getElementById("uploadGameFile");
+  const titleInput = document.getElementById("uploadGameTitle");
+  const file = fileInput?.files?.[0];
+  if (!currentUser) { if (status) status.textContent = "Please sign in before uploading."; return; }
+  if (!file) { if (status) status.textContent = "Choose an .rbxlx or .xml place file first."; return; }
+  if (file.size < 16 || file.size > 32 * 1024 * 1024) { if (status) status.textContent = "The file must be between 16 bytes and 32 MB."; return; }
+  if (!/\.(rbxlx|xml)$/i.test(file.name)) { if (status) status.textContent = "Only XML .rbxlx or .xml files are supported. Binary .rbxl is not available yet."; return; }
+  const body = new FormData();
+  body.append("game", file, file.name);
+  body.append("title", titleInput?.value?.trim() || file.name.replace(/\.(rbxlx|xml)$/i, ""));
+  uploadButton.disabled = true;
+  if (status) status.textContent = "Uploading to Firebase…";
   try {
-    if (currentUser) {
-      const idToken = await currentUser.getIdToken(true);
-      const response = await fetch(`${GAME_API}/api/auth/session`, {
-        method: "POST",
-        credentials: "include",
-        cache: "no-store",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Could not prepare your game session.");
-    }
-    location.href = `${GAME_CLIENT}?avatar=1`;
+    const token = await currentUser.getIdToken(true);
+    const response = await fetch(`${GAME_API}/api/games`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || `Upload failed (${response.status}).`);
+    if (status) status.textContent = `“${payload.title || "Your game"}” was uploaded and added to the Games page!`;
+    fileInput.value = "";
+    if (titleInput) titleInput.value = "";
+    await loadGames();
+    document.getElementById("all-games")?.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
-    const status = document.getElementById("gamesStatus");
-    if (status) status.textContent = error.message;
-    if (button) { button.disabled = false; button.textContent = "Change Character"; }
+    console.error("[GoodBlox] Game upload failed:", error);
+    if (status) status.textContent = error.message || "Could not upload the game. Please try again.";
+  } finally {
+    uploadButton.disabled = !currentUser;
   }
+});
+
+document.getElementById("ChangeCharacter")?.addEventListener("click", () => {
+  location.href = currentUser ? "/Character.html" : "/Login/Default.html?returnUrl=%2FCharacter.html";
 });
 
 loadGames();
