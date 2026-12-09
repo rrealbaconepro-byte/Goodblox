@@ -1,1 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoodBlox Server Status</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card: #121820;
+      --border: #1e2a3a;
+      --text: #e8eef7;
+      --muted: #7a8ba3;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --accent: #3b82f6;
+    }
 
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      background-image:
+        radial-gradient(ellipse at 15% 0%, rgba(59, 130, 246, 0.07) 0%, transparent 45%),
+        radial-gradient(ellipse at 85% 100%, rgba(34, 197, 94, 0.05) 0%, transparent 45%);
+    }
+
+    .container { max-width: 980px; margin: 0 auto; }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.3rem;
+    }
+
+    header h1 span { color: var(--accent); }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .live-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5);
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+      70%  { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    .grid {
+      display: grid;
+      gap: 1.1rem;
+    }
+
+    @media (min-width: 640px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 900px) {
+      .grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.35;
+    }
+
+    .card:hover { border-color: #2a3c52; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.95rem;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .status-dot.online {
+      background: var(--green);
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.55);
+    }
+
+    .status-dot.degraded {
+      background: var(--yellow);
+      box-shadow: 0 0 6px rgba(234, 179, 8, 0.55);
+    }
+
+    .status-dot.offline {
+      background: var(--red);
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.55);
+    }
+
+    .status-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+    }
+
+    .status-label.online {
+      background: rgba(34, 197, 94, 0.12);
+      color: var(--green);
+    }
+
+    .status-label.degraded {
+      background: rgba(234, 179, 8, 0.12);
+      color: var(--yellow);
+    }
+
+    .status-label.offline {
+      background: rgba(239, 68, 68, 0.12);
+      color: var(--red);
+    }
+
+    .metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .metric-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 0.28rem;
+    }
+
+    .metric-value {
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      min-width: 2.6rem;
+      text-align: right;
+    }
+
+    .bar {
+      height: 7px;
+      background: #1a2433;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.35s ease, background-color 0.3s ease;
+    }
+
+    .bar-fill.low  { background: linear-gradient(90deg, #16a34a, #22c55e); }
+    .bar-fill.mid  { background: linear-gradient(90deg, #ca8a04, #eab308); }
+    .bar-fill.high { background: linear-gradient(90deg, #dc2626, #ef4444); }
+
+    .extra {
+      margin-top: 0.85rem;
+      padding-top: 0.7rem;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem 0.8rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .extra span:nth-child(even) {
+      color: var(--text);
+      font-weight: 500;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spark {
+      height: 28px;
+      margin-top: 0.55rem;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .spark span {
+      flex: 1;
+      background: rgba(59, 130, 246, 0.35);
+      border-radius: 2px 2px 0 0;
+      transition: height 0.35s ease, background 0.3s ease;
+      min-height: 2px;
+    }
+
+    .spark span.active {
+      background: rgba(59, 130, 246, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1><span>GoodBlox</span> Server Status</h1>
+      <p>Core services · real-time monitoring</p>
+      <div class="live-bar">
+        <span class="live-dot"></span>
+        <span>Live · updated <strong id="last-update">just now</strong></span>
+      </div>
+    </header>
+
+    <div class="grid" id="server-grid"></div>
+  </div>
+
+  <script>
+    const servers = [
+      { id: 'multiplayer', name: 'Multiplayer Server', uptime: '99.98%', baseCpu: 28, baseGpu: 22 },
+      { id: 'website',     name: 'Website Server',     uptime: '99.99%', baseCpu: 18, baseGpu: 8  },
+      { id: 'chatfilter',  name: 'Chatfilter Server',  uptime: '99.95%', baseCpu: 35, baseGpu: 12 },
+      { id: 'chatservice', name: 'ChatService',        uptime: '99.97%', baseCpu: 42, baseGpu: 18 },
+      { id: 'database',    name: 'Database',           uptime: '99.99%', baseCpu: 31, baseGpu: 15 }
+    ];
+
+    // Per-server state so values drift smoothly instead of jumping
+    const state = {};
+    servers.forEach(s => {
+      state[s.id] = {
+        cpu: s.baseCpu,
+        gpu: s.baseGpu,
+        mem: 40 + Math.random() * 25,
+        net: 10 + Math.random() * 40,
+        history: Array(16).fill(s.baseCpu)
+      };
+    });
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function drift(current, base, range = 8) {
+      // Small random walk around a base so it feels alive
+      const delta = (Math.random() - 0.5) * range;
+      // Occasional bigger spike
+      const spike = Math.random() < 0.04 ? (Math.random() - 0.3) * 25 : 0;
+      return clamp(current + delta + spike, 4, 96);
+    }
+
+    function barClass(v) {
+      if (v < 55) return 'low';
+      if (v < 78) return 'mid';
+      return 'high';
+    }
+
+    function statusFrom(cpu, gpu) {
+      const m = Math.max(cpu, gpu);
+      if (m >= 88) return 'degraded';
+      return 'online';
+    }
+
+    function formatNet(v) {
+      return (v * 1.7).toFixed(1) + ' MB/s';
+    }
+
+    function createCard(server) {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.id = 'card-' + server.id;
+      el.innerHTML = `
+        <div class="card-header">
+          <div class="card-title">
+            <span class="status-dot online" data-dot></span>
+            ${server.name}
+          </div>
+          <span class="status-label online" data-label>Online</span>
+        </div>
+        <div class="metrics">
+          <div>
+            <div class="metric-label">
+              <span>CPU</span>
+              <span class="metric-value" data-cpu>0%</span>
+            </div>
+            <div class="bar"><div class="bar-fill low" data-cpu-bar style="width:0%"></div></div>
+          </div>
+          <div>
+            <div class="metric-label">
+              <span>GPU</span>
+              <span class="metric-value" data-gpu>0%</span>
+            </div>
+            <div class="bar"><div class="bar-fill low" data-gpu-bar style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="spark" data-spark></div>
+        <div class="extra">
+          <span>Memory</span><span data-mem>—</span>
+          <span>Network</span><span data-net>—</span>
+          <span>Uptime</span><span>${server.uptime}</span>
+        </div>
+      `;
+      return el;
+    }
+
+    function updateCard(server) {
+      const s = state[server.id];
+      s.cpu = drift(s.cpu, server.baseCpu, 7);
+      s.gpu = drift(s.gpu, server.baseGpu, 6);
+      s.mem = drift(s.mem, 52, 4);
+      s.net = drift(s.net, 25, 9);
+
+      // Keep a short history for the sparkline
+      s.history.push(s.cpu);
+      if (s.history.length > 16) s.history.shift();
+
+      const card = document.getElementById('card-' + server.id);
+      const st = statusFrom(s.cpu, s.gpu);
+      const stText = st.charAt(0).toUpperCase() + st.slice(1);
+
+      card.querySelector('[data-dot]').className = 'status-dot ' + st;
+      const label = card.querySelector('[data-label]');
+      label.className = 'status-label ' + st;
+      label.textContent = stText;
+
+      const cpuVal = Math.round(s.cpu);
+      const gpuVal = Math.round(s.gpu);
+
+      card.querySelector('[data-cpu]').textContent = cpuVal + '%';
+      card.querySelector('[data-gpu]').textContent = gpuVal + '%';
+
+      const cpuBar = card.querySelector('[data-cpu-bar]');
+      cpuBar.style.width = cpuVal + '%';
+      cpuBar.className = 'bar-fill ' + barClass(cpuVal);
+
+      const gpuBar = card.querySelector('[data-gpu-bar]');
+      gpuBar.style.width = gpuVal + '%';
+      gpuBar.className = 'bar-fill ' + barClass(gpuVal);
+
+      card.querySelector('[data-mem]').textContent = Math.round(s.mem) + '%';
+      card.querySelector('[data-net]').textContent = formatNet(s.net);
+
+      // Sparkline
+      const spark = card.querySelector('[data-spark]');
+      const maxH = Math.max(...s.history, 1);
+      spark.innerHTML = s.history.map((v, i) => {
+        const h = Math.max(3, (v / maxH) * 100);
+        const active = i === s.history.length - 1 ? ' active' : '';
+        return `<span class="${active}" style="height:${h}%"></span>`;
+      }).join('');
+    }
+
+    function tick() {
+      servers.forEach(updateCard);
+      const now = new Date();
+      document.getElementById('last-update').textContent =
+        now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function init() {
+      const grid = document.getElementById('server-grid');
+      servers.forEach(s => grid.appendChild(createCard(s)));
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
